@@ -310,13 +310,20 @@ public class GitHubDashboardTest
 	}
 
 	@Test
-	public void setupSeedsTheGameFonts() throws Exception
+	public void setupSeedsEveryDashboardFile() throws Exception
 	{
 		fake.repoExists = true;
 		new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
-		for (String font : new String[]{"fonts/runescape.ttf", "fonts/runescape_bold.ttf", "fonts/runescape_small.ttf", "fonts/LICENSE-RuneLite.txt"})
+		List<String> files = GitHubSetup.templateFiles();
+		assertTrue(files.contains("img/header.gif"));
+		assertTrue(files.contains("fonts/runescape_bold.ttf"));
+		assertFalse(files.contains("files.txt"));
+		for (String file : files)
 		{
-			assertArrayEquals(GitHubSetup.template(font), fake.files.get(font));
+			if (!"README.md".equals(file) && !"bugs/index.json".equals(file))
+			{
+				assertArrayEquals(file, GitHubSetup.template(file), fake.files.get(file));
+			}
 		}
 	}
 

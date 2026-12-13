@@ -67,9 +67,11 @@ Good to know:
 - Setup only uses an empty repository, or one that already holds a Callout dashboard. It won't put
   reports in a repository with other files in it, such as a plugin's source code.
 - The dashboard uses the game's fonts, from RuneLite's copies (BSD 2-Clause, see
-  `dashboard-template/fonts/LICENSE-RuneLite.txt`). Category icons are loaded from the
-  [Old School RuneScape Wiki](https://oldschool.runescape.wiki) when the page opens. Images and fonts
-  of Old School RuneScape belong to Jagex.
+  `dashboard-template/fonts/LICENSE-RuneLite.txt`). Its backgrounds, scroll, buttons, header and icons
+  come from the classic RuneScape website, in `dashboard-template/img/`. An icon for a skill or
+  category it doesn't carry is loaded from the [Old School RuneScape Wiki](https://oldschool.runescape.wiki).
+  RuneScape images and fonts belong to Jagex. `dashboard-template/files.txt` lists every file setup
+  copies; keep it in step when adding or removing one (CI checks it).
 - [`CLAUDE.md`](CLAUDE.md) (also copied into every dashboard) explains the report files so Claude Code
   can pick up open reports, fix them, add to `claudeNotes` and set `status` to `fixed`.
 
@@ -149,6 +151,6 @@ docs/                    a copy of the dashboard page for this repository's own 
 ./gradlew test jar
 ```
 
-The jar is written to `build/libs/`. Pushing a tag like `v1.3.1` builds it and publishes a release with
+The jar is written to `build/libs/`. Pushing a tag like `v1.4.0` builds it and publishes a release with
 the jar attached. You can also run the **Build and release** workflow from the Actions tab and type the
 tag there.

@@ -5,230 +5,189 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>Callout Dashboard</title>
+<link rel="icon" href="img/favicon.ico">
 <style>
 @font-face { font-family: "RuneScape"; src: url("fonts/runescape.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "RuneScape Bold"; src: url("fonts/runescape_bold.ttf") format("truetype"); font-display: swap; }
 @font-face { font-family: "RuneScape Small"; src: url("fonts/runescape_small.ttf") format("truetype"); font-display: swap; }
 :root {
-	--bg: #14110d;
-	--panel: #241e17;
-	--panel-2: #2e261d;
-	--well: #1a1611;
-	--edge-light: #5a4b38;
-	--edge-dark: #0b0907;
-	--line: #3d3326;
-	--orange: #ff981f;
-	--yellow: #ffff00;
-	--text: #ebe0c8;
-	--muted: #9f9f9f;
-	--high: #e74c3c;
-	--medium: #f1c40f;
-	--low: #2ecc71;
+	--border: #382418;
+	--gold: #ffbb22;
+	--link: #90c040;
+	--grey: #999;
+	--row: #191919;
+	--parchment: #c2ab79;
+	--ink: #000;
+	--ink-link: #7b4f17;
+	--high: #ff4c4c;
+	--medium: #ffbb22;
+	--low: #90c040;
 	--fixed: #00c853;
-	--progress: #4fa3ff;
+	--progress: #6fb7ff;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); }
+html, body { margin: 0; }
 body {
-	font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	background-image: radial-gradient(ellipse at top, #231c14 0%, var(--bg) 70%);
-	min-height: 100vh;
+	background: #000 url("img/bg.jpg") top center repeat-y;
+	color: #fff;
+	font: 13px Arial, Helvetica, sans-serif;
+	text-align: center;
 }
-a { color: var(--orange); }
-a:hover { color: var(--yellow); }
-button, input, textarea, select { font: inherit; color: inherit; }
-.shadow { text-shadow: 1px 1px 0 #000; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+#body { width: 765px; max-width: 100%; margin: 10px auto; text-align: left; position: relative; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { border: 0; }
+button, input, textarea, select { font: inherit; }
+.e { border: 2px solid var(--border); background: #000; }
+.navbar { padding: 4px 6px; display: flex; gap: 10px; align-items: center; }
+.navbar .spacer { flex: 1; }
+.navbar .repo { color: var(--gold); }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; }
+.linkbtn:hover { text-decoration: underline; }
+.linkbtn img { vertical-align: -2px; margin-right: 3px; }
 
-.frame {
-	background: var(--panel);
-	border: 1px solid var(--edge-dark);
-	box-shadow: inset 1px 1px 0 var(--edge-light), inset -1px -1px 0 #000, 0 2px 8px rgba(0, 0, 0, .5);
-	border-radius: 4px;
+.masthead {
+	position: relative; width: 761px; max-width: 100%; height: 138px; margin: 20px auto 0;
+	background: #000 url("img/header.gif") center / auto 100% no-repeat; border: 2px solid var(--border);
 }
-.inset {
-	background: var(--well);
-	border: 1px solid var(--edge-dark);
-	box-shadow: inset 1px 1px 0 #000, inset -1px -1px 0 var(--line);
-	border-radius: 3px;
+.masthead .title {
+	position: absolute; left: 0; right: 0; top: 34px; text-align: center;
+	font: 32px "RuneScape Bold", Arial, sans-serif; color: var(--gold); text-shadow: 2px 2px 0 #000;
+	-webkit-font-smoothing: none;
 }
+.masthead .subtitle { position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-weight: bold; }
+.masthead .counts { position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 11px; color: #ddd; }
+.masthead .counts b { color: #fff; }
 
-header.top { display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 14px; }
-header.top h1 { margin: 0; font-size: 22px; color: var(--orange); font-weight: 700; letter-spacing: .3px; }
-header.top .repo { color: var(--muted); font-size: 13px; }
-header.top .spacer { flex: 1; }
-.counts { display: flex; gap: 10px; font-size: 13px; }
-.counts span b { color: #fff; }
+#breadcrumb { margin-top: 15px; font-weight: bold; }
+#breadcrumb .here { color: #fff; }
+.actions { margin-top: 4px; padding: 4px 6px; }
+.filters td { padding: 3px 4px; vertical-align: top; }
+.filters .label { width: 70px; font-weight: bold; white-space: nowrap; }
+ul.flat { list-style: none; margin: 0; padding: 0; display: inline; }
+ul.flat li { display: inline-block; padding: 0 6px 0 0; margin: 0 0 2px; }
+ul.flat li + li::before { content: "|"; color: #555; padding-right: 6px; }
+.filter { background: none; border: 0; padding: 0; color: var(--link); cursor: pointer; }
+.filter:hover { text-decoration: underline; }
+.filter.on { color: var(--gold); font-weight: bold; }
+.filter .n { color: var(--grey); font-weight: normal; }
+.filter img { vertical-align: -3px; margin-right: 3px; width: 16px; height: 16px; object-fit: contain; }
+.none { color: var(--grey); }
+input.search, select.sort, .field {
+	background: #000; color: #fff; border: 1px solid #444; padding: 3px 5px;
+}
+input.search { width: 420px; max-width: 100%; }
+
+table { border-collapse: collapse; border-spacing: 0; }
+#content { margin-top: 4px; padding: 2px; }
+#content table { width: 100%; }
+#content th { color: #fff; font-weight: bold; text-align: left; padding: 4px 5px; }
+#content th.num, #content td.num { text-align: center; }
+#content tr.thd { background: var(--row); }
+#content tr.thd:hover { background: #241b12; }
+#content tr.gap td { height: 4px; padding: 0; }
+#content td { padding: 5px; vertical-align: middle; }
+#content td.icon { width: 25px; text-align: center; padding-right: 0; }
+#content td.icon img { width: 25px; height: 25px; object-fit: contain; display: block; }
+#content td.thrd a { font-weight: bold; }
+#content .by { color: var(--grey); font-size: 11px; margin-top: 2px; }
+#content .summary { color: #ccc; font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
+#content td.when { width: 110px; font-size: 11px; color: #ddd; border-right: 2px solid var(--border); }
+.empty, .error { padding: 18px; text-align: center; color: #ddd; }
+.error { color: var(--high); }
+.st-open { color: var(--gold); font-weight: bold; }
+.st-in-progress { color: var(--progress); font-weight: bold; }
+.st-fixed { color: var(--fixed); font-weight: bold; }
+.st-fixed img { vertical-align: -1px; margin-right: 3px; }
+.pr-High { color: var(--high); font-weight: bold; }
+.pr-Medium { color: var(--medium); }
+.pr-Low { color: var(--low); }
 
 .btn {
-	background: linear-gradient(#4a3d2c, #2f271d);
-	border: 1px solid #000;
-	box-shadow: inset 1px 1px 0 #6b5a42;
-	color: var(--orange);
-	padding: 6px 12px;
-	border-radius: 3px;
-	cursor: pointer;
-	text-shadow: 1px 1px 0 #000;
-	white-space: nowrap;
+	display: inline-block; cursor: pointer; color: #fff; font-weight: bold; font-size: 12px; padding: 3px 12px;
+	background: #4d422e url("img/button.jpg"); border: 3px solid #3e3b23; border-top-color: #7c774a; border-left-color: #7c774a;
 }
-.btn:hover { color: var(--yellow); }
-.btn:disabled { color: var(--muted); cursor: default; }
-.btn.primary { background: linear-gradient(#5a4a2a, #3a2f1a); }
-.btn.good { color: #7dff9a; }
-.btn.small { padding: 3px 9px; font-size: 13px; }
+.btn:hover { color: var(--gold); }
+.btn:active { border-color: #3e3b23; border-bottom-color: #7c774a; border-right-color: #7c774a; }
+.btn:disabled { color: var(--grey); cursor: default; }
+.btn.good { color: #8f8; }
 
-.filters { padding: 12px 14px; display: grid; gap: 10px; margin-bottom: 14px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.row .label { color: var(--orange); width: 74px; font-size: 13px; text-shadow: 1px 1px 0 #000; }
-.pill {
-	background: var(--panel-2);
-	border: 1px solid #000;
-	box-shadow: inset 1px 1px 0 var(--edge-light);
-	color: var(--text);
-	padding: 3px 11px;
-	border-radius: 999px;
-	cursor: pointer;
-	font-size: 13px;
-}
-.pill:hover { color: var(--yellow); }
-.pill.on { background: #4a3a1c; color: var(--yellow); box-shadow: inset 0 0 0 1px var(--orange); }
-.pill .n { color: var(--muted); margin-left: 5px; font-size: 12px; }
-.pill.on .n { color: #e6d36a; }
-.search { flex: 1; min-width: 200px; padding: 7px 10px; }
-.search:focus, textarea:focus, input:focus { outline: 1px solid var(--orange); }
-select.sort { background: var(--panel-2); border: 1px solid #000; padding: 5px 8px; border-radius: 3px; }
+.scroll { margin-top: 10px; color: var(--ink); }
+.scroll .top, .scroll .bottom { display: block; width: 765px; max-width: 100%; height: 50px; position: relative; z-index: 2; }
+.scroll .top { margin-bottom: -25px; }
+.scroll .bottom { margin-top: -25px; }
+.scroll .mid { width: 745px; max-width: calc(100% - 20px); margin: 0 10px; background: var(--parchment) url("img/scroll_mid.gif") repeat-y; }
+.scroll .content { padding: 30px 22px; position: relative; }
+.scroll a { color: var(--ink-link); font-weight: bold; }
+.scroll h2 { text-align: center; margin: 0 0 4px; font-size: 20px; }
+.scroll h3 { margin: 20px 0 6px; font-size: 14px; border-bottom: 1px solid #8a6f42; padding-bottom: 2px; }
+.scroll .meta { text-align: center; font-size: 12px; }
+.scroll .meta span { margin: 0 6px; white-space: nowrap; }
+.scroll .meta img { width: 16px; height: 16px; object-fit: contain; vertical-align: -3px; margin-right: 3px; }
+.scroll .st-open { color: #8a4b00; }
+.scroll .st-in-progress { color: #1d4f8a; }
+.scroll .st-fixed { color: #0a6b1e; }
+.scroll .pr-High { color: #a40000; }
+.scroll .pr-Medium { color: #8a4b00; }
+.scroll .pr-Low { color: #2f6b0a; }
+.scroll .hint { color: #4a3a20; font-size: 12px; }
+.scroll .id { color: #6b5a3a; font-size: 11px; }
+.shot { margin: 6px 0 12px; }
+.shot .cap { font-weight: bold; margin-bottom: 3px; }
+.shot img { width: 100%; display: block; border: 2px solid var(--border); background: #000; min-height: 60px; cursor: zoom-in; }
+.marks { margin: 0; padding: 0; list-style: none; }
+.mark { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px dotted #8a6f42; }
+.mark .num { flex: none; width: 22px; height: 22px; line-height: 22px; text-align: center; background: #000; color: var(--gold); font-weight: bold; border: 1px solid var(--border); }
+.mark .what { font-weight: bold; }
+.mark .note { white-space: pre-wrap; }
+.mark .note.blank { color: #6b5a3a; font-style: italic; }
 
-.list { display: grid; gap: 8px; }
-.bug {
-	display: grid;
-	grid-template-columns: 6px 1fr auto;
-	gap: 12px;
-	padding: 10px 14px 10px 0;
-	cursor: pointer;
-	text-decoration: none;
-	color: inherit;
-	overflow: hidden;
-}
-.bug:hover { box-shadow: inset 0 0 0 1px var(--orange), 0 2px 8px rgba(0, 0, 0, .5); }
-.bug:hover .title { color: var(--yellow); }
-.stripe { border-radius: 0 3px 3px 0; }
-.bug .title { color: #fff; font-weight: 600; font-size: 15px; }
-.bug .summary { color: var(--muted); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
-.meta b { color: var(--orange); font-weight: 600; }
-.side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+details.inspector > summary { cursor: pointer; font-weight: bold; color: var(--ink-link); margin-top: 16px; }
+details.inspector .body { margin-top: 6px; }
+table.kv { width: 100%; font-size: 12px; margin-bottom: 8px; }
+table.kv th, table.kv td { text-align: left; padding: 2px 6px; border-bottom: 1px solid #a88d5c; vertical-align: top; }
+table.kv th { white-space: nowrap; width: 35%; }
+table.kv td { font-family: Consolas, "Courier New", monospace; word-break: break-word; }
+.sub { font-weight: bold; margin: 8px 0 2px; }
+pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 8px; font-size: 11px; background: #e8d9b0; border: 1px solid #8a6f42; }
 
-.badge { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid #000; white-space: nowrap; }
-.st-open { background: #3a2412; color: var(--orange); }
-.st-in-progress { background: #14283f; color: var(--progress); }
-.st-fixed { background: #123222; color: #6dff9b; }
-.pr-High { background: #3d1612; color: #ff7a6b; }
-.pr-Medium { background: #3a3210; color: #ffe066; }
-.pr-Low { background: #12321f; color: #74f0a4; }
-
-.empty, .error { padding: 26px; text-align: center; color: var(--muted); }
-.error { color: #ff8a7a; }
-
-.detail { padding: 16px; }
-.detail h2 { margin: 6px 0 4px; color: var(--orange); font-size: 21px; }
-.back { margin-bottom: 10px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-.section { margin-top: 18px; }
-.section > h3 { color: var(--orange); font-size: 15px; margin: 0 0 8px; text-shadow: 1px 1px 0 #000; }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.shot { padding: 6px; }
-.shot .cap { color: var(--muted); font-size: 12px; margin: 0 0 4px 2px; }
-.shot img { width: 100%; display: block; border-radius: 2px; cursor: zoom-in; background: #000; min-height: 60px; }
-.marks { display: grid; gap: 6px; }
-.mark { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 8px 10px; }
-.mark .num {
-	width: 26px; height: 26px; border-radius: 50%; background: var(--orange); color: #000;
-	font-weight: 700; display: grid; place-items: center; font-size: 13px;
-}
-.mark .what { color: #fff; }
-.mark .note { margin-top: 2px; white-space: pre-wrap; }
-.mark .note.blank { color: var(--muted); font-style: italic; }
-
-details.inspector { padding: 0; }
-details.inspector > summary {
-	cursor: pointer; padding: 9px 12px; color: var(--orange); text-shadow: 1px 1px 0 #000; list-style: none;
-}
-details.inspector > summary::before { content: "\25B8  "; color: var(--muted); }
-details.inspector[open] > summary::before { content: "\25BE  "; }
-details.inspector .body { padding: 4px 12px 12px; display: grid; gap: 12px; }
-table.kv { border-collapse: collapse; width: 100%; font-size: 13px; }
-table.kv th, table.kv td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.kv th { color: var(--orange); font-weight: 600; white-space: nowrap; }
-table.kv td { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-word; }
-.sub { color: #fff; font-weight: 600; margin: 2px 0 4px; }
-pre.raw { margin: 0; max-height: 420px; overflow: auto; padding: 10px; font-size: 12px; }
-
-.notes { display: grid; gap: 8px; }
-.devnote { padding: 8px 12px; }
-.devnote .who { font-size: 12px; color: var(--muted); margin-bottom: 3px; }
-.devnote .who b { color: var(--orange); }
-.devnote.claude .who b { color: #d4a0ff; }
+.devnote { padding: 5px 0; border-bottom: 1px dotted #8a6f42; }
+.devnote .who { font-size: 11px; color: #4a3a20; }
+.devnote .who b { color: #000; }
+.devnote.claude .who b { color: #5b2a86; }
 .devnote .text { white-space: pre-wrap; }
-.addnote { display: grid; gap: 8px; margin-top: 8px; }
-textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
-.hint { color: var(--muted); font-size: 12.5px; }
+.addnote textarea { width: 100%; box-sizing: border-box; min-height: 70px; padding: 6px; background: #e8d9b0; color: #000; border: 1px solid #8a6f42; resize: vertical; margin: 8px 0 6px; }
 
-.modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .7); display: grid; place-items: center; padding: 16px; z-index: 10; }
-.modal { width: min(520px, 100%); padding: 18px; }
-.modal h3 { margin: 0 0 10px; color: var(--orange); }
-.modal label { display: block; color: var(--orange); font-size: 13px; margin: 12px 0 4px; }
-.modal input { width: 100%; padding: 7px 10px; }
-.modal .row { margin-top: 14px; justify-content: flex-end; }
-.zoom { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: grid; place-items: center; z-index: 20; cursor: zoom-out; padding: 10px; }
+.modal-bg { position: fixed; inset: 0; background: rgba(0, 0, 0, .75); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.modal { width: 480px; max-width: 100%; padding: 12px 14px; text-align: left; }
+.modal h3 { margin: 0 0 8px; text-align: center; color: var(--gold); }
+.modal label { display: block; font-weight: bold; margin: 10px 0 3px; }
+.modal .field { width: 100%; box-sizing: border-box; }
+.modal .hint { color: #ccc; font-size: 12px; }
+.modal .buttons { margin-top: 12px; text-align: right; }
+.modal .buttons .btn { margin-left: 6px; }
+.zoom { position: fixed; inset: 0; background: rgba(0, 0, 0, .92); display: flex; align-items: center; justify-content: center; z-index: 20; cursor: zoom-out; padding: 10px; }
 .zoom img { max-width: 100%; max-height: 100%; }
-.toast {
-	position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 9px 16px; z-index: 30;
-	background: var(--panel-2); border: 1px solid #000; box-shadow: inset 0 0 0 1px var(--orange); border-radius: 4px;
-}
-.toast.bad { box-shadow: inset 0 0 0 1px var(--high); color: #ff9c8f; }
-
-@media (max-width: 760px) {
-	.shots { grid-template-columns: 1fr; }
-	header.top { flex-wrap: wrap; }
-	.row .label { width: 100%; }
-	.bug { grid-template-columns: 6px 1fr; }
-	.side { flex-direction: row; align-items: center; grid-column: 2; }
-}
-
-body, button, .pill, .search, select.sort {
-	font-family: "RuneScape", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-	font-size: 16px;
-	-webkit-font-smoothing: none;
-	font-smooth: never;
-}
-body { text-shadow: 1px 1px 0 #000; }
-h1, h2, h3, .btn, .badge, .bug .title, .row .label, .meta b, .counts span b, .section > h3 {
-	font-family: "RuneScape Bold", system-ui, sans-serif;
-	font-weight: normal;
-	font-size: 16px;
-}
-header.top h1 { font-size: 32px; }
-.detail h2 { font-size: 32px; }
-.meta, .summary, .hint, .shot .cap, .counts, header.top .repo, .pill .n {
-	font-family: "RuneScape Small", system-ui, sans-serif;
-	font-size: 16px;
-}
-textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-shadow: none; }
-.ico { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; vertical-align: -4px; margin-right: 5px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 6px 14px; z-index: 30; font-weight: bold; }
+.toast.bad { color: var(--high); }
+.tandc { margin: 20px 0; font-size: 11px; color: #888; text-align: center; }
 </style>
 </head>
 <body>
-<div class="wrap">
-	<header class="top frame">
-		<div>
-			<h1 class="shadow">Callout Dashboard</h1>
-			<div class="repo" id="repoLabel"></div>
-		</div>
-		<div class="spacer"></div>
+<div id="body">
+	<div class="navbar e">
+		<span>Reports from <span class="repo" id="repoLabel"></span></span>
+		<span class="spacer"></span>
+		<button class="linkbtn" id="refreshBtn" type="button"><img src="img/refresh.gif" alt="">Refresh</button>
+		<span>|</span>
+		<button class="linkbtn" id="settingsBtn" type="button">Settings</button>
+	</div>
+	<div class="masthead">
+		<div class="title">Callout</div>
+		<div class="subtitle">Bug Reports</div>
 		<div class="counts" id="counts"></div>
-		<button class="btn" id="settingsBtn" type="button">Settings</button>
-	</header>
+	</div>
 	<main id="app"></main>
+	<div class="tandc">Made with <a href="https://github.com/c1e2007/Callout" target="_blank" rel="noopener noreferrer">Callout</a>. RuneScape images and fonts belong to Jagex.</div>
 </div>
 
 <script>
@@ -328,7 +287,7 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 	}
 
 	function toast(msg, bad) {
-		var t = el("div", { class: "toast" + (bad ? " bad" : ""), text: msg });
+		var t = el("div", { class: "toast e" + (bad ? " bad" : ""), text: msg });
 		document.body.appendChild(t);
 		setTimeout(function () { t.remove(); }, bad ? 6000 : 2600);
 	}
@@ -471,35 +430,47 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 		state.bugs.forEach(function (b) { c[normStatus(b.status)]++; });
 		var box = document.getElementById("counts");
 		box.textContent = "";
-		[["open", "open"], ["in-progress", "in progress"], ["fixed", "fixed"]].forEach(function (p) {
+		[["open", "open"], ["in-progress", "in progress"], ["fixed", "fixed"]].forEach(function (p, i) {
+			if (i) box.appendChild(document.createTextNode(" · "));
 			box.appendChild(el("span", null, [el("b", { text: String(c[p[0]]) }), " " + p[1]]));
 		});
 	}
 
-	function pill(label, on, count, onclick, icon) {
-		return el("button", { class: "pill" + (on ? " on" : ""), type: "button", onclick: onclick }, [
-			icon || null, label, count === null ? null : el("span", { class: "n", text: String(count) })
-		]);
+	function filterLink(label, on, count, onclick, icon) {
+		return el("li", null, [el("button", { class: "filter" + (on ? " on" : ""), type: "button", onclick: onclick }, [
+			icon || null, label, count === null ? null : el("span", { class: "n", text: " (" + count + ")" })
+		])]);
 	}
 
 	var WIKI_FILES = "https://oldschool.runescape.wiki/w/Special:FilePath/";
 	var CATEGORY_ICONS = {
-		"Combat": "Combat icon.png",
-		"Bosses": "Combat achievements icon.png",
-		"Minigames": "Minigame icon.png",
-		"Quests": "Quest point icon.png",
-		"Interfaces": "Settings.png",
-		"Items": "Inventory.png",
-		"NPCs": "Hans chathead.png",
-		"World/Map": "World map icon.png",
-		"Other": "Achievement Diaries icon.png"
+		"Combat": "icons/fighting.gif",
+		"Bosses": "icons/monsters.gif",
+		"Minigames": "icons/forum_games.gif",
+		"Quests": "icons/quest.gif",
+		"Interfaces": "icons/tech_support.gif",
+		"Items": "icons/item_discussion.gif",
+		"NPCs": "icons/compliments.gif",
+		"World/Map": "icons/general.gif",
+		"Other": "icons/bug.gif"
 	};
+	var SKILL_ICONS = ["Agility", "Attack", "Cooking", "Crafting", "Defence", "Farming", "Firemaking", "Fishing", "Fletching",
+		"Herblore", "Hitpoints", "Magic", "Mining", "Prayer", "Ranged", "Runecraft", "Slayer", "Smithing", "Strength",
+		"Thieving", "Woodcutting"];
 
 	function categoryIcon(category) {
 		var name = str(category) || "Other";
-		var file = CATEGORY_ICONS[name] || name + " icon.png";
-		var img = el("img", { class: "ico", alt: "", loading: "lazy", src: WIKI_FILES + encodeURIComponent(file.replace(/ /g, "_")) });
-		img.addEventListener("error", function () { img.remove(); });
+		var src;
+		if (CATEGORY_ICONS[name]) src = "img/" + CATEGORY_ICONS[name];
+		else if (SKILL_ICONS.indexOf(name) >= 0) src = "img/skills/" + name.toLowerCase() + ".png";
+		else src = WIKI_FILES + encodeURIComponent((name + " icon.png").replace(/ /g, "_"));
+		var img = el("img", { alt: "", loading: "lazy", src: src });
+		var fellBack = false;
+		img.addEventListener("error", function () {
+			if (fellBack) { img.remove(); return; }
+			fellBack = true;
+			img.src = "img/" + CATEGORY_ICONS.Other;
+		});
 		return img;
 	}
 
@@ -511,21 +482,26 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 		return e && e.message ? e.message : String(e);
 	}
 
+	function statusCell(status) {
+		var s = normStatus(status);
+		return el("span", { class: "st-" + s }, [s === "fixed" ? el("img", { src: "img/ok.png", alt: "" }) : null, statusLabel(s)]);
+	}
+
 	function renderList() {
 		renderCounts();
 		app.textContent = "";
 		var scoped = state.bugs.filter(function (b) { return state.status === "all" || normStatus(b.status) === state.status; });
 
-		var statusRow = el("div", { class: "row" }, [el("span", { class: "label", text: "Status" })]);
+		var statusList = el("ul", { class: "flat" });
 		STATUSES.forEach(function (s) {
 			var n = s[0] === "all" ? state.bugs.length : state.bugs.filter(function (b) { return normStatus(b.status) === s[0]; }).length;
-			statusRow.appendChild(pill(s[1], state.status === s[0], n, function () { state.status = s[0]; renderList(); }));
+			statusList.appendChild(filterLink(s[1], state.status === s[0], n, function () { state.status = s[0]; renderList(); }));
 		});
 
-		var prRow = el("div", { class: "row" }, [el("span", { class: "label", text: "Priority" })]);
+		var prList = el("ul", { class: "flat" });
 		PRIORITIES.forEach(function (p) {
 			var n = scoped.filter(function (b) { return b.priority === p; }).length;
-			prRow.appendChild(pill(p, !!state.priorities[p], n, function () {
+			prList.appendChild(filterLink(p, !!state.priorities[p], n, function () {
 				if (state.priorities[p]) delete state.priorities[p]; else state.priorities[p] = true;
 				renderList();
 			}));
@@ -533,18 +509,18 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 
 		var catNames = {};
 		state.bugs.forEach(function (b) { if (b.category) catNames[str(b.category)] = true; });
-		var catRow = el("div", { class: "row" }, [el("span", { class: "label", text: "Category" })]);
+		var catList = el("ul", { class: "flat" });
 		var cats = Object.keys(catNames).sort();
-		if (!cats.length) catRow.appendChild(el("span", { class: "hint", text: "None yet" }));
+		if (!cats.length) catList.appendChild(el("li", { class: "none", text: "None yet" }));
 		cats.forEach(function (c) {
 			var n = scoped.filter(function (b) { return b.category === c; }).length;
-			catRow.appendChild(pill(c, !!state.categories[c], n, function () {
+			catList.appendChild(filterLink(c, !!state.categories[c], n, function () {
 				if (state.categories[c]) delete state.categories[c]; else state.categories[c] = true;
 				renderList();
 			}, categoryIcon(c)));
 		});
 
-		var search = el("input", { class: "search inset", type: "search", placeholder: "Search titles, notes, players, places...", value: state.search });
+		var search = el("input", { class: "search", type: "search", placeholder: "Search titles, notes, players, places...", value: state.search });
 		search.addEventListener("input", function () { state.search = search.value; drawItems(); });
 		var sort = el("select", { class: "sort", "aria-label": "Sort" }, [
 			el("option", { value: "newest", text: "Newest first" }),
@@ -553,47 +529,67 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 		]);
 		sort.value = state.sort;
 		sort.addEventListener("change", function () { state.sort = sort.value; drawItems(); });
-		var searchRow = el("div", { class: "row" }, [el("span", { class: "label", text: "Search" }), search, sort]);
 
-		app.appendChild(el("section", { class: "filters frame" }, [statusRow, prRow, catRow, searchRow]));
-		var list = el("div", { class: "list" });
+		function filterRow(label, content) {
+			return el("tr", null, [el("td", { class: "label", text: label }), el("td", null, content)]);
+		}
+		var statusName = (STATUSES.filter(function (s) { return s[0] === state.status; })[0] || STATUSES[0])[1];
+		app.appendChild(el("div", { id: "breadcrumb" }, [
+			el("span", { text: detectRepo() || "Callout" }), " > ",
+			el("span", { class: "here", text: statusName === "All" ? "All reports" : statusName + " reports" })
+		]));
+		app.appendChild(el("div", { class: "actions e" }, [el("table", { class: "filters" }, [
+			filterRow("Status:", [statusList]),
+			filterRow("Priority:", [prList]),
+			filterRow("Category:", [catList]),
+			filterRow("Search:", [search, " ", sort])
+		])]));
+		var list = el("div", { id: "content", class: "e" });
 		app.appendChild(list);
 
 		function drawItems() {
 			list.textContent = "";
-			if (state.error) { list.appendChild(el("div", { class: "error frame", text: state.error })); return; }
-			if (!state.loaded) { list.appendChild(el("div", { class: "empty frame", text: "Loading bugs..." })); return; }
+			if (state.error) { list.appendChild(el("div", { class: "error", text: state.error })); return; }
+			if (!state.loaded) { list.appendChild(el("div", { class: "empty", text: "Loading reports..." })); return; }
 			if (!state.bugs.length) {
-				list.appendChild(el("div", { class: "empty frame", text: "No bugs yet. Send a report with Callout in game and it shows up here." }));
+				list.appendChild(el("div", { class: "empty", text: "No reports yet. Send one with Callout in game and it shows up here." }));
 				return;
 			}
 			var shown = sorted(state.bugs.filter(matches));
-			if (!shown.length) { list.appendChild(el("div", { class: "empty frame", text: "No bugs match these filters." })); return; }
-			shown.forEach(function (b) { list.appendChild(bugRow(b)); });
+			if (!shown.length) { list.appendChild(el("div", { class: "empty", text: "No reports match these filters." })); return; }
+			var rows = [el("tr", null, [
+				el("th", null), el("th", { text: "Report" }), el("th", { class: "num", text: "Status" }),
+				el("th", { class: "num", text: "Priority" }), el("th", { text: "Reported" })
+			])];
+			shown.forEach(function (b) {
+				rows.push(el("tr", { class: "gap" }, [el("td", { colspan: "5" })]));
+				rows.push(bugRow(b));
+			});
+			list.appendChild(el("table", null, rows));
 		}
 		drawItems();
 	}
 
 	function bugRow(b) {
-		var meta = el("div", { class: "meta" }, [
-			el("span", null, [categoryIcon(b.category), el("b", { text: str(b.category) || "Other" })]),
-			el("span", { text: when(b.createdAt), title: str(b.createdAt) }),
-			b.reporter ? el("span", { text: "by " + str(b.reporter) }) : null,
-			b.where ? el("span", { text: "at " + str(b.where) }) : null,
-			b.marks ? el("span", { text: str(b.marks) + (b.marks === 1 ? " mark" : " marks") }) : null
-		]);
-		return el("a", { class: "bug frame", href: "#bug/" + encodeURIComponent(b.id) }, [
-			el("div", { class: "stripe", style: "background:" + (PRIORITY_COLOR[b.priority] || "var(--muted)") }),
-			el("div", { style: "min-width:0" }, [
-				el("div", { class: "title", text: str(b.title) || str(b.id) }),
+		var href = "#bug/" + encodeURIComponent(b.id);
+		var by = [str(b.category) || "Other"];
+		if (b.reporter) by.push("by " + str(b.reporter));
+		if (b.where) by.push("at " + str(b.where));
+		if (b.marks) by.push(str(b.marks) + (b.marks === 1 ? " mark" : " marks"));
+		var row = el("tr", { class: "thd" }, [
+			el("td", { class: "icon" }, [categoryIcon(b.category)]),
+			el("td", { class: "thrd" }, [
+				el("a", { href: href, text: str(b.title) || str(b.id) }),
 				b.summary ? el("div", { class: "summary", text: str(b.summary) }) : null,
-				meta
+				el("div", { class: "by", text: by.join(" · ") })
 			]),
-			el("div", { class: "side" }, [
-				el("span", { class: "badge st-" + normStatus(b.status), text: statusLabel(b.status) }),
-				b.priority ? el("span", { class: "badge pr-" + (PRIORITY_RANK[b.priority] === undefined ? "x" : b.priority), text: str(b.priority) }) : null
-			])
+			el("td", { class: "num" }, [statusCell(b.status)]),
+			el("td", { class: "num" }, [b.priority ? el("span", { class: "pr-" + (PRIORITY_RANK[b.priority] === undefined ? "x" : b.priority), text: str(b.priority) }) : "-"]),
+			el("td", { class: "when", title: str(b.createdAt) }, [when(b.createdAt)])
 		]);
+		row.style.cursor = "pointer";
+		row.addEventListener("click", function (e) { if (e.target.tagName !== "A") location.hash = href; });
+		return row;
 	}
 
 	// ---------- Detail ----------
@@ -670,9 +666,9 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 			});
 			body.appendChild(el("div", null, [el("div", { class: "sub", text: "Recent varbit and varp changes" }), el("table", { class: "kv" }, rows)]));
 		}
-		var raw = el("details", null, [el("summary", { class: "hint", text: "Full report.json" }), el("pre", { class: "raw inset", text: JSON.stringify(r, null, 2) })]);
+		var raw = el("details", null, [el("summary", { class: "hint", text: "Full report.json" }), el("pre", { class: "raw", text: JSON.stringify(r, null, 2) })]);
 		body.appendChild(raw);
-		return el("details", { class: "inspector inset" }, [el("summary", { text: "Game data inspector" }), body]);
+		return el("details", { class: "inspector" }, [el("summary", { text: "Game data inspector" }), body]);
 	}
 
 	function noteList(r) {
@@ -684,7 +680,7 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 		if (!all.length) box.appendChild(el("div", { class: "hint", text: "No developer notes yet." }));
 		all.forEach(function (x) {
 			var n = typeof x.n === "string" ? { text: x.n } : (x.n || {});
-			box.appendChild(el("div", { class: "devnote inset" + (x.claude ? " claude" : "") }, [
+			box.appendChild(el("div", { class: "devnote" + (x.claude ? " claude" : "") }, [
 				el("div", { class: "who" }, [el("b", { text: x.claude ? (str(n.by) || "Claude") : (str(n.by) || "Developer") }), n.at ? " · " + when(n.at) : ""]),
 				el("div", { class: "text", text: str(n.text) })
 			]));
@@ -733,65 +729,82 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 		}).catch(function (e) { toast(writeError(e), true); button.disabled = false; });
 	}
 
+	function scroll(content) {
+		return el("div", { class: "scroll" }, [
+			el("img", { class: "top", src: "img/scroll_top.gif", alt: "" }),
+			el("div", { class: "mid" }, [content]),
+			el("img", { class: "bottom", src: "img/scroll_bottom.gif", alt: "" })
+		]);
+	}
+
+	function detailCrumb(title) {
+		return el("div", { id: "breadcrumb" }, [
+			el("a", { href: "#", text: detectRepo() || "Callout" }), " > ",
+			el("span", { class: "here", text: title })
+		]);
+	}
+
 	function renderDetail(id) {
 		renderCounts();
 		app.textContent = "";
 		var summary = state.bugs.filter(function (b) { return b.id === id; })[0] || { id: id };
-		var box = el("section", { class: "detail frame" }, [
-			el("button", { class: "btn small back", type: "button", onclick: function () { location.hash = ""; }, text: "← All bugs" }),
-			el("h2", { class: "shadow", text: str(summary.title) || id }),
-			el("div", { class: "hint", text: "Loading report..." })
+		var content = el("div", { class: "content" }, [
+			el("h2", { text: str(summary.title) || id }),
+			el("div", { class: "hint", style: "text-align:center", text: "Loading report..." })
 		]);
-		app.appendChild(box);
+		app.appendChild(detailCrumb(str(summary.title) || id));
+		app.appendChild(scroll(content));
 		loadReport(id).then(function (r) {
-			drawDetail(box, id, r);
+			app.textContent = "";
+			drawDetail(app, id, r);
 		}).catch(function (e) {
-			box.lastChild.textContent = "Couldn't load this report: " + e.message;
-			box.lastChild.className = "error";
+			content.lastChild.textContent = "Couldn't load this report: " + e.message;
 		});
 	}
 
 	function drawDetail(box, id, r) {
-		box.textContent = "";
 		var status = normStatus(r.status);
-		box.appendChild(el("button", { class: "btn small back", type: "button", onclick: function () { location.hash = ""; }, text: "← All bugs" }));
-		box.appendChild(el("h2", { class: "shadow", text: str(r.title) || id }));
-		var p = r.player || {};
-		box.appendChild(el("div", { class: "meta" }, [
-			el("span", { class: "badge st-" + status, text: statusLabel(status) }),
-			r.priority ? el("span", { class: "badge pr-" + (PRIORITY_RANK[r.priority] === undefined ? "x" : r.priority), text: str(r.priority) }) : null,
-			el("span", null, [categoryIcon(r.category), el("b", { text: str(r.category) || "Other" })]),
-			el("span", { text: "Reported " + when(r.createdAt || r.captured_at), title: str(r.createdAt || r.captured_at) }),
-			r.reporter ? el("span", { text: "by " + str(r.reporter) }) : null,
-			p.world_point ? el("span", { text: "at " + str(p.world_point) + (p.region_id ? " (region " + str(p.region_id) + ")" : "") }) : null,
-			el("span", { class: "hint", text: id })
-		]));
+		var title = str(r.title) || id;
+		box.appendChild(detailCrumb(title));
 
-		var actions = el("div", { class: "actions" });
+		var actions = el("div", { class: "actions e" }, [
+			el("button", { class: "btn", type: "button", onclick: function () { location.hash = ""; }, text: "Back to reports" })
+		]);
+		function action(label, cls, next) {
+			actions.appendChild(document.createTextNode(" "));
+			actions.appendChild(el("button", { class: "btn" + (cls ? " " + cls : ""), type: "button", text: label, onclick: function () { setStatus(id, next); } }));
+		}
 		if (status === "fixed") {
-			actions.appendChild(el("button", { class: "btn", type: "button", text: "Reopen", onclick: function () { setStatus(id, "open"); } }));
+			action("Reopen", "", "open");
 		} else {
-			actions.appendChild(el("button", { class: "btn good primary", type: "button", text: "Mark Fixed", onclick: function () { setStatus(id, "fixed"); } }));
-			actions.appendChild(status === "in-progress"
-				? el("button", { class: "btn", type: "button", text: "Back to Open", onclick: function () { setStatus(id, "open"); } })
-				: el("button", { class: "btn", type: "button", text: "Start Work", onclick: function () { setStatus(id, "in-progress"); } }));
+			action("Mark Fixed", "good", "fixed");
+			if (status === "in-progress") action("Back to Open", "", "open"); else action("Start Work", "", "in-progress");
 		}
 		box.appendChild(actions);
 
-		box.appendChild(el("div", { class: "section" }, [
-			el("h3", { text: "Screenshots" }),
-			el("div", { class: "shots" }, [
-				el("div", { class: "shot inset" }, [el("div", { class: "cap", text: "Marked up" }), imageFor(id, "marked.png")]),
-				el("div", { class: "shot inset" }, [el("div", { class: "cap", text: "Clean" }), imageFor(id, "clean.png")])
-			])
+		var p = r.player || {};
+		var c = el("div", { class: "content" });
+		c.appendChild(el("h2", { text: title }));
+		c.appendChild(el("div", { class: "meta" }, [
+			el("span", null, [statusCell(status)]),
+			r.priority ? el("span", { class: "pr-" + (PRIORITY_RANK[r.priority] === undefined ? "x" : r.priority), text: str(r.priority) + " priority" }) : null,
+			el("span", null, [categoryIcon(r.category), str(r.category) || "Other"]),
+			el("span", { text: "Reported " + when(r.createdAt || r.captured_at), title: str(r.createdAt || r.captured_at) }),
+			r.reporter ? el("span", { text: "by " + str(r.reporter) }) : null,
+			p.world_point ? el("span", { text: "at " + str(p.world_point) + (p.region_id ? " (region " + str(p.region_id) + ")" : "") }) : null
 		]));
+		c.appendChild(el("div", { class: "meta id", text: id }));
 
-		var marks = el("div", { class: "marks" });
+		c.appendChild(el("h3", { text: "Screenshots" }));
+		c.appendChild(el("div", { class: "shot" }, [el("div", { class: "cap", text: "Marked up" }), imageFor(id, "marked.png")]));
+		c.appendChild(el("div", { class: "shot" }, [el("div", { class: "cap", text: "Clean" }), imageFor(id, "clean.png")]));
+
+		var marks = el("ul", { class: "marks" });
 		var anns = Array.isArray(r.annotations) ? r.annotations : [];
-		if (!anns.length) marks.appendChild(el("div", { class: "hint", text: "This report has no marks." }));
+		if (!anns.length) marks.appendChild(el("li", { class: "hint", text: "This report has no marks." }));
 		anns.forEach(function (a, i) {
 			var note = str(a.note).trim();
-			marks.appendChild(el("div", { class: "mark inset" }, [
+			marks.appendChild(el("li", { class: "mark" }, [
 				el("div", { class: "num", text: str(a.badge || i + 1) }),
 				el("div", null, [
 					el("div", { class: "what", text: describe(a) + (a.world_point ? " at " + str(a.world_point) : "") }),
@@ -799,28 +812,28 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 				])
 			]));
 		});
-		box.appendChild(el("div", { class: "section" }, [el("h3", { text: "Player notes" }), marks]));
-		box.appendChild(el("div", { class: "section" }, [inspector(r)]));
+		c.appendChild(el("h3", { text: "Player notes" }));
+		c.appendChild(marks);
+		c.appendChild(inspector(r));
 
-		var area = el("textarea", { class: "inset", placeholder: "What did you find, change or test?" });
-		var add = el("button", { class: "btn primary", type: "button", text: "Add Note" });
+		var area = el("textarea", { placeholder: "What did you find, change or test?" });
+		var add = el("button", { class: "btn", type: "button", text: "Add Note" });
 		add.addEventListener("click", function () { addNote(id, area.value, add); });
-		box.appendChild(el("div", { class: "section" }, [
-			el("h3", { text: "Developer / Claude notes" }),
-			noteList(r),
-			el("div", { class: "addnote" }, [area, el("div", { class: "row" }, [add, token() ? null : el("span", { class: "hint", text: "Needs a GitHub token in Settings." })])])
-		]));
+		c.appendChild(el("h3", { text: "Developer and Claude notes" }));
+		c.appendChild(noteList(r));
+		c.appendChild(el("div", { class: "addnote" }, [area, add, token() ? null : el("span", { class: "hint", text: "  Needs a GitHub token in Settings." })]));
+		box.appendChild(scroll(c));
 	}
 
 	// ---------- Settings ----------
 
 	function openSettings() {
-		var tokenInput = el("input", { class: "inset", type: "password", autocomplete: "off", placeholder: "github_pat_...", value: token() });
-		var repoInput = el("input", { class: "inset", type: "text", placeholder: "username/Bug-Dashboard", value: detectRepo() });
+		var tokenInput = el("input", { class: "field", type: "password", autocomplete: "off", placeholder: "github_pat_...", value: token() });
+		var repoInput = el("input", { class: "field", type: "text", placeholder: "username/Bug-Dashboard", value: detectRepo() });
 		if (pageRepo()) repoInput.disabled = true;
 		var bg;
 		function close() { bg.remove(); }
-		var save = el("button", { class: "btn primary", type: "button", text: "Save" });
+		var save = el("button", { class: "btn", type: "button", text: "Save" });
 		save.addEventListener("click", function () {
 			var repo = repoInput.value.trim();
 			if (repo && !SAFE_REPO.test(repo)) { toast("Repository should look like owner/repo.", true); return; }
@@ -841,8 +854,8 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 			toast("Token removed from this browser.");
 		});
 		bg = el("div", { class: "modal-bg", onclick: function (e) { if (e.target === bg) close(); } }, [
-			el("div", { class: "modal frame" }, [
-				el("h3", { class: "shadow", text: "Settings" }),
+			el("div", { class: "modal e" }, [
+				el("h3", { text: "Settings" }),
 				el("div", { class: "hint", text: "Anyone can read this page. To mark bugs fixed or add notes, save a GitHub token here. It stays in this browser only." }),
 				el("label", { text: "Repository" }), repoInput,
 				el("label", { text: "GitHub token" }), tokenInput,
@@ -851,7 +864,7 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 					el("a", { href: "https://github.com/settings/personal-access-tokens/new?name=Callout+dashboard&description=Changes+reports+on+the+Callout+dashboard&expires_in=none&contents=write", target: "_blank", rel: "noopener noreferrer", text: "this GitHub page" }),
 					" (everything is picked except the repository). Under Repository access choose Only select repositories, pick this one, then Generate token and paste it here. Don't save a token on a shared computer."
 				]),
-				el("div", { class: "row" }, [forget, el("button", { class: "btn", type: "button", text: "Cancel", onclick: close }), save])
+				el("div", { class: "buttons" }, [forget, el("button", { class: "btn", type: "button", text: "Cancel", onclick: close }), save])
 			])
 		]);
 		document.body.appendChild(bg);
@@ -869,13 +882,14 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 
 	function start() {
 		var repo = detectRepo();
-		document.getElementById("repoLabel").textContent = repo ? repo : "Set your repository in Settings to change bugs from here";
+		document.getElementById("repoLabel").textContent = repo ? repo : "no repository yet (set it in Settings)";
 		state.loaded = false;
 		renderList();
 		loadIndex().then(route);
 	}
 
 	document.getElementById("settingsBtn").addEventListener("click", openSettings);
+	document.getElementById("refreshBtn").addEventListener("click", function () { state.reports = {}; start(); });
 	window.addEventListener("hashchange", route);
 	start();
 })();

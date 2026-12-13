@@ -3,8 +3,11 @@ package com.callout.github;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -29,18 +32,8 @@ public final class GitHubSetup
 		+ "?name=Callout&description=Uploads+Callout+reports&expires_in=none&contents=write&pages=write";
 	static final String DEFAULT_REPO_NAME = "Callout-Reports";
 	private static final String TEMPLATE = "/com/callout/dashboard/";
-	private static final String[][] SEED = {
-		{"index.html", "index.html"},
-		{"bugs/index.json", "bugs/index.json"},
-		{"README.md", "README.md"},
-		{"CLAUDE.md", "CLAUDE.md"},
-		{"fonts/runescape.ttf", "fonts/runescape.ttf"},
-		{"fonts/runescape_bold.ttf", "fonts/runescape_bold.ttf"},
-		{"fonts/runescape_small.ttf", "fonts/runescape_small.ttf"},
-		{"fonts/LICENSE-RuneLite.txt", "fonts/LICENSE-RuneLite.txt"},
-	};
 	private static final Set<String> DASHBOARD_NAMES = new HashSet<>(Arrays.asList(
-		"index.html", "bugs", "fonts", "claude.md", ".gitignore", ".gitattributes", ".nojekyll"));
+		"index.html", "bugs", "fonts", "img", "claude.md", ".gitignore", ".gitattributes", ".nojekyll"));
 
 	public interface Ui
 	{
@@ -250,11 +243,10 @@ public final class GitHubSetup
 
 	private void seed(String token, String repo, boolean fresh) throws IOException
 	{
-		for (String[] file : SEED)
+		for (String path : templateFiles())
 		{
-			String path = file[1];
 			GitHubApi.FileInfo current = api.getFile(token, repo, path);
-			byte[] wanted = template(file[0]);
+			byte[] wanted = template(path);
 			boolean players = "README.md".equals(path) || "bugs/index.json".equals(path);
 			boolean keep = current != null && (players ? !(fresh && "README.md".equals(path)) : Arrays.equals(current.content, wanted));
 			if (keep)
@@ -264,6 +256,20 @@ public final class GitHubSetup
 			api.putFile(token, repo, path, wanted, current == null ? "Set up the bug dashboard" : "Update the bug dashboard",
 				current == null ? null : current.sha);
 		}
+	}
+
+	static List<String> templateFiles() throws IOException
+	{
+		List<String> files = new ArrayList<>();
+		for (String line : new String(template("files.txt"), StandardCharsets.UTF_8).split("\n"))
+		{
+			String path = line.trim();
+			if (!path.isEmpty())
+			{
+				files.add(path);
+			}
+		}
+		return files;
 	}
 
 	static byte[] template(String name) throws IOException

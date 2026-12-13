@@ -33,6 +33,7 @@ jobs:
         run: |
           cmp docs/index.html dashboard-template/index.html
           cmp CLAUDE.md dashboard-template/CLAUDE.md
+          (cd dashboard-template && find . -type f ! -name files.txt | sed 's|^\./||' | LC_ALL=C sort) | diff - dashboard-template/files.txt
 
       - name: Test and build the plugin jar
         run: ./gradlew --no-daemon test jar
