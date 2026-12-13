@@ -15,6 +15,10 @@ import com.callout.report.Categories;
 import com.callout.report.LocalReports;
 import com.callout.report.ReportExporter;
 import com.callout.report.ReportRequest;
+import com.callout.unbuilt.UnbuiltClick;
+import com.callout.unbuilt.UnbuiltMatcher;
+import com.callout.unbuilt.UnbuiltPrompt;
+import com.callout.unbuilt.UnbuiltWatcher;
 import java.awt.Dimension;
 import java.awt.Image;
 import java.awt.Toolkit;
@@ -23,7 +27,11 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -36,6 +44,10 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.MenuAction;
+import net.runelite.api.NPC;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuOptionClicked;
@@ -63,9 +75,9 @@ import org.slf4j.LoggerFactory;
 	description = "Freeze the game view, mark NPCs, objects, tiles, items and interfaces, and publish the marked-up report to your own bug tracker on GitHub",
 	tags = {"screenshot", "annotate", "markup", "callout", "report", "bug tracker", "github", "rsps", "developer"}
 )
-public class CalloutPlugin extends Plugin implements EditorController.Listener
+public class CalloutPlugin extends Plugin implements EditorController.Listener, UnbuiltPrompt.Listener
 {
-	static final String VERSION = "1.4.2";
+	static final String VERSION = "1.5.0";
 	private static final Logger log = LoggerFactory.getLogger(CalloutPlugin.class);
 	private static final Set<ChatMessageType> PRIVATE_CHAT = EnumSet.of(
 		ChatMessageType.PRIVATECHAT, ChatMessageType.PRIVATECHATOUT, ChatMessageType.MODPRIVATECHAT,
@@ -73,6 +85,8 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		ChatMessageType.CLAN_GIM_CHAT);
 	private static final String LOCAL_DIR = "callout-reports";
 	private static final String CHAT_PREFIX = "[Callout]";
+	private static final Set<ChatMessageType> GAME_MESSAGES = EnumSet.of(
+		ChatMessageType.GAMEMESSAGE, ChatMessageType.ENGINE, ChatMessageType.SPAM);
 
 	@Inject
 	private Client client;
@@ -118,6 +132,23 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 	private final AtomicBoolean settingUpGitHub = new AtomicBoolean();
 	private volatile Thread gitHubSetupThread;
 	private final SecureRandom random = new SecureRandom();
+	private final UnbuiltWatcher unbuiltWatcher = new UnbuiltWatcher();
+	private UnbuiltPrompt unbuiltPrompt;
+	private volatile PendingUnbuilt pendingUnbuilt;
+
+	private static final class PendingUnbuilt
+	{
+		final UnbuiltClick click;
+		final String message;
+		final int messageTick;
+
+		PendingUnbuilt(UnbuiltClick click, String message, int messageTick)
+		{
+			this.click = click;
+			this.message = message;
+			this.messageTick = messageTick;
+		}
+	}
 
 	private final HotkeyListener hotkeyListener = new HotkeyListener(() -> config.hotkey())
 	{
@@ -156,10 +187,15 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 			configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_SETUP_KEY, false);
 		}
 		eventLog.clear();
+		unbuiltWatcher.clear();
+		unbuiltPrompt = new UnbuiltPrompt(client, this);
+		pendingUnbuilt = null;
 
 		overlayManager.add(overlay);
+		overlayManager.add(unbuiltPrompt);
 		keyManager.registerKeyListener(hotkeyListener);
 		input.register(keyManager, mouseManager);
+		mouseManager.registerMouseListener(unbuiltPrompt.mouseAdapter());
 	}
 
 	@Override
@@ -173,18 +209,48 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		}
 		controller.cancel();
 		overlayManager.remove(overlay);
+		overlayManager.remove(unbuiltPrompt);
 		keyManager.unregisterKeyListener(hotkeyListener);
 		input.unregister(keyManager, mouseManager);
+		mouseManager.unregisterMouseListener(unbuiltPrompt.mouseAdapter());
+		unbuiltPrompt.hide();
+		unbuiltWatcher.clear();
+		pendingUnbuilt = null;
 		eventLog.clear();
 	}
 
-	private void startCapture()
+	private boolean startCapture()
 	{
 		if (controller.isActive() || client.getGameState() != GameState.LOGGED_IN || !capturing.compareAndSet(false, true))
 		{
-			return;
+			return false;
 		}
+		unbuiltPrompt.hide();
 		drawManager.requestNextFrameListener(this::onFrame);
+		return true;
+	}
+
+	@Override
+	public void report(UnbuiltClick click, String message, int messageTick)
+	{
+		pendingUnbuilt = new PendingUnbuilt(click, message, messageTick);
+		if (!startCapture())
+		{
+			pendingUnbuilt = null;
+		}
+	}
+
+	@Override
+	public void never(UnbuiltClick click)
+	{
+		List<String> keys = new ArrayList<>(UnbuiltWatcher.lines(config.unbuiltNever()));
+		if (!keys.contains(click.key()))
+		{
+			keys.add(click.key());
+		}
+		configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.UNBUILT_NEVER_KEY, String.join("\n", keys));
+		chat("Callout won't ask about " + click.action() + " again. Delete it under Never ask about in the plugin "
+			+ "settings to change that.");
 	}
 
 	private void onFrame(Image image)
@@ -200,6 +266,15 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 				config.includeVarps(), config.includeChat());
 			String last = configManager.getConfiguration(CalloutConfig.GROUP, CalloutConfig.LAST_CATEGORY_KEY);
 			controller.begin(snapshot, Categories.all(config.extraCategories()), last);
+			PendingUnbuilt p = pendingUnbuilt;
+			pendingUnbuilt = null;
+			if (p != null)
+			{
+				Map<String, Object> extra = new LinkedHashMap<>();
+				extra.put("unimplemented", p.click.json(p.message, p.messageTick));
+				controller.prefill(UnbuiltMatcher.find(snapshot, p.click), p.click.note(p.message), p.click.title(),
+					p.click.category(), extra, Collections.singletonList(UnbuiltClick.TAG));
+			}
 		}
 		catch (Exception e)
 		{
@@ -427,6 +502,8 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 			{
 				controller.cancel();
 			}
+			unbuiltPrompt.hide();
+			unbuiltWatcher.clear();
 			eventLog.clear();
 		}
 	}
@@ -437,6 +514,88 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		eventLog.menuClick(client.getTickCount(), SnapshotCollector.clean(e.getMenuOption()),
 			SnapshotCollector.clean(e.getMenuTarget()), String.valueOf(e.getMenuAction()), e.getId(),
 			e.getParam0(), e.getParam1(), e.getItemId());
+		if (config.unbuiltPrompt())
+		{
+			try
+			{
+				unbuiltWatcher.clicked(unbuiltClick(e));
+			}
+			catch (RuntimeException ex)
+			{
+				log.debug("Couldn't read the clicked option: {}", ex.getMessage());
+				unbuiltWatcher.clicked(null);
+			}
+		}
+	}
+
+	/**
+	 * Turns a menu click into what the server would need to answer, or null for clicks that can't
+	 * be unbuilt content (walking, examining, using an item on something).
+	 */
+	private UnbuiltClick unbuiltClick(MenuOptionClicked e)
+	{
+		MenuAction action = e.getMenuAction();
+		String option = SnapshotCollector.clean(e.getMenuOption());
+		String target = SnapshotCollector.clean(e.getMenuTarget());
+		int tick = client.getTickCount();
+		WorldView wv = client.getTopLevelWorldView();
+		switch (action)
+		{
+			case GAME_OBJECT_FIRST_OPTION:
+			case GAME_OBJECT_SECOND_OPTION:
+			case GAME_OBJECT_THIRD_OPTION:
+			case GAME_OBJECT_FOURTH_OPTION:
+			case GAME_OBJECT_FIFTH_OPTION:
+				return new UnbuiltClick(UnbuiltClick.Kind.OBJECT, option, optionNumber(action, MenuAction.GAME_OBJECT_FIRST_OPTION),
+					target, e.getId(), -1, scenePoint(wv, e.getParam0(), e.getParam1()), action.name(), tick);
+			case NPC_FIRST_OPTION:
+			case NPC_SECOND_OPTION:
+			case NPC_THIRD_OPTION:
+			case NPC_FOURTH_OPTION:
+			case NPC_FIFTH_OPTION:
+			{
+				NPC npc = e.getMenuEntry().getNpc();
+				String name = npc != null && npc.getName() != null ? SnapshotCollector.clean(npc.getName()) : target;
+				int id = npc != null ? npc.getId() : -1;
+				int index = npc != null ? npc.getIndex() : e.getId();
+				WorldPoint wp = npc != null ? npc.getWorldLocation() : null;
+				return new UnbuiltClick(UnbuiltClick.Kind.NPC, option, optionNumber(action, MenuAction.NPC_FIRST_OPTION), name,
+					id, index, wp == null ? null : new int[]{wp.getX(), wp.getY(), wp.getPlane()}, action.name(), tick);
+			}
+			case GROUND_ITEM_FIRST_OPTION:
+			case GROUND_ITEM_SECOND_OPTION:
+			case GROUND_ITEM_THIRD_OPTION:
+			case GROUND_ITEM_FOURTH_OPTION:
+			case GROUND_ITEM_FIFTH_OPTION:
+				return new UnbuiltClick(UnbuiltClick.Kind.GROUND_ITEM, option,
+					optionNumber(action, MenuAction.GROUND_ITEM_FIRST_OPTION), target, e.getId(), -1,
+					scenePoint(wv, e.getParam0(), e.getParam1()), action.name(), tick);
+			case CC_OP:
+			case CC_OP_LOW_PRIORITY:
+				if (e.getItemId() > 0 && !"Use".equalsIgnoreCase(option) && !"Examine".equalsIgnoreCase(option))
+				{
+					return new UnbuiltClick(UnbuiltClick.Kind.ITEM, option, e.getId(), target, e.getItemId(), -1, null,
+						action.name(), tick);
+				}
+				return null;
+			default:
+				return null;
+		}
+	}
+
+	private static int optionNumber(MenuAction action, MenuAction first)
+	{
+		return action.ordinal() - first.ordinal() + 1;
+	}
+
+	private static int[] scenePoint(WorldView wv, int sceneX, int sceneY)
+	{
+		if (wv == null)
+		{
+			return null;
+		}
+		WorldPoint wp = WorldPoint.fromScene(wv, sceneX, sceneY, wv.getPlane());
+		return new int[]{wp.getX(), wp.getY(), wp.getPlane()};
 	}
 
 	@Subscribe
@@ -448,6 +607,17 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		}
 		eventLog.chat(client.getTickCount(), String.valueOf(e.getType()), SnapshotCollector.clean(e.getName()),
 			SnapshotCollector.clean(e.getMessage()));
+		if (config.unbuiltPrompt() && GAME_MESSAGES.contains(e.getType()) && !controller.isActive())
+		{
+			String message = SnapshotCollector.clean(e.getMessage());
+			int tick = client.getTickCount();
+			UnbuiltClick click = unbuiltWatcher.message(message, tick, UnbuiltWatcher.lines(config.unbuiltMessages()),
+				UnbuiltWatcher.lines(config.unbuiltNever()));
+			if (click != null)
+			{
+				unbuiltPrompt.show(click, message, tick);
+			}
+		}
 	}
 
 	@Subscribe

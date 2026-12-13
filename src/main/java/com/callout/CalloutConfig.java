@@ -17,6 +17,7 @@ public interface CalloutConfig extends Config
 	String GITHUB_REPO_KEY = "githubRepo";
 	String GITHUB_TOKEN_KEY = "githubToken";
 	String GITHUB_SETUP_KEY = "githubSetup";
+	String UNBUILT_NEVER_KEY = "unbuiltNever";
 
 	@ConfigSection(
 		name = "Capture",
@@ -26,11 +27,55 @@ public interface CalloutConfig extends Config
 	String captureSection = "capture";
 
 	@ConfigSection(
-		name = "GitHub dashboard",
-		description = "Where finished reports go: your own web bug tracker on GitHub Pages, or this computer",
+		name = "Unbuilt content",
+		description = "Offers a one-click report when something you click answers \"Nothing interesting happens\"",
 		position = 1
 	)
+	String unbuiltSection = "unbuilt";
+
+	@ConfigSection(
+		name = "GitHub dashboard",
+		description = "Where finished reports go: your own web bug tracker on GitHub Pages, or this computer",
+		position = 2
+	)
 	String githubSection = "github";
+
+	@ConfigItem(
+		keyName = "unbuiltPrompt",
+		name = "Offer to report unbuilt content",
+		description = "When an NPC, object or item option answers with one of the messages below, a box above the chat "
+			+ "offers a report that already names the thing, its ID, the option and the tile",
+		position = 0,
+		section = unbuiltSection
+	)
+	default boolean unbuiltPrompt()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "unbuiltMessages",
+		name = "Messages to watch for",
+		description = "Game messages that mean an option isn't built yet, one per line",
+		position = 1,
+		section = unbuiltSection
+	)
+	default String unbuiltMessages()
+	{
+		return "Nothing interesting happens.";
+	}
+
+	@ConfigItem(
+		keyName = UNBUILT_NEVER_KEY,
+		name = "Never ask about",
+		description = "Things you picked Never for this on, one per line. Delete a line to be asked about it again",
+		position = 2,
+		section = unbuiltSection
+	)
+	default String unbuiltNever()
+	{
+		return "";
+	}
 
 	@ConfigItem(
 		keyName = "hotkey",

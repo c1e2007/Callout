@@ -66,9 +66,11 @@ The dashboard fields come first, then everything the plugin captured:
 | `recent_var_changes` | `[{ "tick", "varbit"?, "varp", "value" }]` |
 | `varps_nonzero` | Every non-zero varp, when the player left that setting on |
 | `surrounding_context` | Visible NPCs, players, ground items and objects, nearest first |
+| `tags` | Labels such as `Not built yet` (optional) |
+| `unimplemented` | For a Not built yet report: the clicked `kind`, `name`, `id`, `npc_index`, `option`, `option_number`, `world_point` and the game `message` it got |
 
 Each entry in `annotations` has `badge`, `type` (`NPC`, `PLAYER`, `OBJECT`, `GROUND_ITEM`, `WIDGET`,
-`TILE`, `ARROW` or `POINT`), `label`, `note` and the game data for what was marked:
+`TILE`, `ARROW`, `POINT` or `NOTE`), `label`, `note` and the game data for what was marked:
 
 - NPC: `id`, `name`, `index`, `world_point`, `animation`, `health`
 - Object: `id`, `name`, `impostor_id`, `loc_shape`, `loc_rotation`, `multiloc_varbit`, `multiloc_varp`
@@ -76,6 +78,7 @@ Each entry in `annotations` has `badge`, `type` (`NPC`, `PLAYER`, `OBJECT`, `GRO
 - Interface (`WIDGET`): `packed_id`, `group_id`, `child_id`, `text`, `sprite_id`, `item_id`
 - Tile: `world_point`, `collision_flags` (hex), `template_point` in instances
 - Arrow: `from`, `to` and `points_at` with the same data for what it points at
+- Note: just `note`, a plain note that isn't tied to anything on screen
 
 Read `marked.png` to see what the player circled; the badge numbers in it match `annotations[].badge`.
 

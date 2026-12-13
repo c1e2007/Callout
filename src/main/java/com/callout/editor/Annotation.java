@@ -10,7 +10,8 @@ public final class Annotation
 	{
 		TARGET,
 		ARROW,
-		POINT
+		POINT,
+		NOTE
 	}
 
 	private static final Color[] PALETTE = {
@@ -28,6 +29,7 @@ public final class Annotation
 	public final Point to;
 	public final Color color;
 	public String note = "";
+	Point listBadge;
 
 	private Annotation(Type type, Target target, Point from, Point to, int colorIndex)
 	{
@@ -53,10 +55,17 @@ public final class Annotation
 		return new Annotation(Type.POINT, null, at, null, colorIndex);
 	}
 
+	public static Annotation note(int colorIndex)
+	{
+		return new Annotation(Type.NOTE, null, null, null, colorIndex);
+	}
+
 	public Point badgeCenter()
 	{
 		switch (type)
 		{
+			case NOTE:
+				return listBadge != null ? listBadge : new Point(20, 40);
 			case ARROW:
 			case POINT:
 				return from;

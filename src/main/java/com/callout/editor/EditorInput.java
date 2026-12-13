@@ -63,7 +63,7 @@ public final class EditorInput
 			{
 				if (SwingUtilities.isLeftMouseButton(e))
 				{
-					controller.mouseReleased(e.getPoint(), e.isShiftDown());
+					controller.mouseReleased(e.getPoint());
 				}
 				e.consume();
 			}

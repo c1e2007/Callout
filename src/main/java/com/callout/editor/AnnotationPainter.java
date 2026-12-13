@@ -24,10 +24,15 @@ public final class AnnotationPainter
 	static final Color SHADOW = new Color(0, 0, 0, 200);
 	static final Color PANEL_BG = new Color(20, 20, 20, 225);
 	static final Color TEXT = Color.WHITE;
+	static final Color ORANGE = new Color(255, 152, 31);
 	static final int BADGE_RADIUS = 9;
 	private static final int NOTE_WIDTH = 220;
 	private static final int NOTE_MAX_LINES = 4;
 	private static final int EXPORT_NOTE_MAX_LINES = 8;
+	private static final int LIST_X = 6;
+	private static final int LIST_Y = 24;
+	private static final int LIST_MAX_W = 320;
+	private static final int LIST_PAD = 6;
 	private static final Stroke OUTLINE = new BasicStroke(2f);
 	private static final Stroke THIN = new BasicStroke(1f);
 	private static final Stroke ARROW = new BasicStroke(2.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
@@ -86,15 +91,85 @@ public final class AnnotationPainter
 		{
 			paintShape(g, a);
 		}
+		paintNoteList(g, annotations, canvasWidth, editingIndex, style);
 		for (int i = 0; i < annotations.size(); i++)
 		{
 			Annotation a = annotations.get(i);
-			Point c = annotations.get(i).badgeCenter();
+			if (a.type == Annotation.Type.NOTE)
+			{
+				continue;
+			}
+			Point c = a.badgeCenter();
 			paintBadge(g, c, i + 1, a.color, style);
 			if (i != editingIndex && !a.note.isEmpty())
 			{
 				paintNote(g, c, a.note, a.color, canvasWidth, canvasHeight, style);
 			}
+		}
+	}
+
+	/**
+	 * Plain notes belong to nothing on screen, so they are listed together in the top-left corner.
+	 * Each note's badge position is kept on the annotation so clicks can find it.
+	 */
+	static void paintNoteList(Graphics2D g, List<Annotation> annotations, int canvasWidth, int editingIndex, Style style)
+	{
+		List<Integer> notes = new ArrayList<>();
+		for (int i = 0; i < annotations.size(); i++)
+		{
+			if (annotations.get(i).type == Annotation.Type.NOTE)
+			{
+				notes.add(i);
+			}
+		}
+		if (notes.isEmpty())
+		{
+			return;
+		}
+		int w = Math.min(LIST_MAX_W, canvasWidth - LIST_X * 2);
+		int textX = LIST_X + LIST_PAD + BADGE_RADIUS * 2 + 6;
+		int textW = w - (textX - LIST_X) - LIST_PAD;
+		g.setFont(style.noteFont);
+		FontMetrics fm = g.getFontMetrics();
+		int lineH = fm.getHeight();
+		int rowMin = BADGE_RADIUS * 2 + 2;
+
+		List<List<String>> wrapped = new ArrayList<>();
+		int h = LIST_PAD + lineH + 2;
+		for (int i : notes)
+		{
+			Annotation a = annotations.get(i);
+			String text = i == editingIndex ? "(typing...)" : a.note;
+			List<String> lines = wrap(text, fm, textW, style.noteMaxLines);
+			wrapped.add(lines);
+			h += Math.max(rowMin, lines.size() * lineH) + 4;
+		}
+		h += LIST_PAD - 4;
+
+		g.setColor(PANEL_BG);
+		g.fillRoundRect(LIST_X, LIST_Y, w, h, 6, 6);
+		g.setStroke(THIN);
+		g.setColor(ORANGE);
+		g.drawRoundRect(LIST_X, LIST_Y, w, h, 6, 6);
+		int y = LIST_Y + LIST_PAD;
+		shadowed(g, "Notes", LIST_X + LIST_PAD, y + fm.getAscent(), ORANGE);
+		y += lineH + 2;
+
+		for (int n = 0; n < notes.size(); n++)
+		{
+			Annotation a = annotations.get(notes.get(n));
+			List<String> lines = wrapped.get(n);
+			int rowH = Math.max(rowMin, lines.size() * lineH);
+			a.listBadge = new Point(LIST_X + LIST_PAD + BADGE_RADIUS, y + BADGE_RADIUS + 1);
+			paintBadge(g, a.listBadge, notes.get(n) + 1, a.color, style);
+			g.setFont(style.noteFont);
+			int ty = y + Math.max(0, (rowMin - lines.size() * lineH) / 2) + fm.getAscent();
+			for (String line : lines)
+			{
+				shadowed(g, line, textX, ty, TEXT);
+				ty += lineH;
+			}
+			y += rowH + 4;
 		}
 	}
 
@@ -118,6 +193,8 @@ public final class AnnotationPainter
 				g.drawOval(a.from.x - 13, a.from.y - 13, 27, 27);
 				g.setColor(a.color);
 				g.drawOval(a.from.x - 14, a.from.y - 14, 28, 28);
+				break;
+			default:
 				break;
 		}
 	}

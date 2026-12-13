@@ -57,6 +57,8 @@ public final class SnapshotCollector
 	private static final int INVENTORY = 93;
 	private static final int EQUIPMENT = 94;
 	private static final int MAX_WIDGET_DEPTH = 64;
+	private static final int CHATBOX_GROUP = 162;
+	private static final int MAX_CHATBOX_H = 260;
 	private static final double MAX_WIDGET_SCREEN_SHARE = 0.5;
 
 	private final Client client;
@@ -110,7 +112,22 @@ public final class SnapshotCollector
 		}
 
 		return new CaptureSnapshot(frame, canvasWidth, canvasHeight, viewport, ZonedDateTime.now(),
-			local != null ? local.getName() : null, widgets, actors, groundItems, objects, tiles, context);
+			local != null ? local.getName() : null, widgets, actors, groundItems, objects, tiles, context,
+			chatbox(client));
+	}
+
+	/**
+	 * The chat box's position on the canvas, or null when it is closed.
+	 */
+	public static Rectangle chatbox(Client client)
+	{
+		Widget chat = client.getWidget(CHATBOX_GROUP, 0);
+		if (chat == null || chat.isHidden())
+		{
+			return null;
+		}
+		Rectangle b = chat.getBounds();
+		return b == null || b.width <= 0 || b.height <= 0 || b.height > MAX_CHATBOX_H ? null : b;
 	}
 
 	private List<WorldView> worldViews()

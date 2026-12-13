@@ -126,6 +126,7 @@ input.search { flex: 1; min-width: 220px; }
 .pr-Medium { color: var(--medium); background: rgba(245, 195, 75, .08); border-color: rgba(245, 195, 75, .25); }
 .pr-Low { color: var(--low); background: rgba(143, 209, 106, .1); border-color: rgba(143, 209, 106, .3); }
 .pr-x { color: var(--muted); border-color: var(--line-2); }
+.tag { color: #e9a8ff; background: rgba(200, 120, 255, .12); border-color: rgba(200, 120, 255, .35); margin-left: 8px; vertical-align: 1px; }
 
 .btn {
 	display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; font-size: 13px; padding: 7px 14px;
@@ -237,6 +238,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 		status: "open",
 		priorities: {},
 		categories: {},
+		tags: {},
 		search: "",
 		sort: "newest",
 		reports: {},
@@ -425,14 +427,24 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 
 	// ---------- List ----------
 
+	function tagsOf(b) {
+		return Array.isArray(b && b.tags) ? b.tags.map(str).filter(Boolean) : [];
+	}
+
+	function tagBadges(b) {
+		return tagsOf(b).map(function (t) { return el("span", { class: "badge tag", text: t }); });
+	}
+
 	function matches(b) {
 		if (state.status !== "all" && normStatus(b.status) !== state.status) return false;
 		var pr = Object.keys(state.priorities);
 		if (pr.length && !state.priorities[b.priority]) return false;
 		var cats = Object.keys(state.categories);
 		if (cats.length && !state.categories[b.category]) return false;
+		var tags = Object.keys(state.tags);
+		if (tags.length && !tagsOf(b).some(function (t) { return state.tags[t]; })) return false;
 		if (state.search) {
-			var hay = [b.id, b.title, b.summary, b.category, b.reporter, b.where].map(str).join(" ").toLowerCase();
+			var hay = [b.id, b.title, b.summary, b.category, b.reporter, b.where].concat(tagsOf(b)).map(str).join(" ").toLowerCase();
 			if (hay.indexOf(state.search.toLowerCase()) < 0) return false;
 		}
 		return true;
@@ -556,6 +568,17 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 			}, categoryIcon(c)));
 		});
 
+		var tagNames = {};
+		state.bugs.forEach(function (b) { tagsOf(b).forEach(function (t) { tagNames[t] = true; }); });
+		var tagList = el("ul", { class: "flat" });
+		Object.keys(tagNames).sort().forEach(function (t) {
+			var n = scoped.filter(function (b) { return tagsOf(b).indexOf(t) >= 0; }).length;
+			tagList.appendChild(filterLink(t, !!state.tags[t], n, function () {
+				if (state.tags[t]) delete state.tags[t]; else state.tags[t] = true;
+				renderList();
+			}));
+		});
+
 		var search = el("input", { class: "search", type: "search", placeholder: "Search titles, notes, players, places...", value: state.search });
 		search.addEventListener("input", function () { state.search = search.value; drawItems(); });
 		var sort = el("select", { class: "sort", "aria-label": "Sort" }, [
@@ -578,6 +601,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 			filterRow("Status", [statusList]),
 			filterRow("Priority", [prList]),
 			filterRow("Category", [catList]),
+			Object.keys(tagNames).length ? filterRow("Tags", [tagList]) : null,
 			filterRow("Search", [search, sort])
 		]));
 		var list = el("div", { id: "content", class: "panel" });
@@ -615,10 +639,11 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 		var row = el("tr", { class: "thd" }, [
 			el("td", { class: "icon" }, [categoryIcon(b.category)]),
 			el("td", { class: "thrd" }, [
-				el("a", { href: href, text: str(b.title) || str(b.id) }),
+				el("a", { href: href, text: str(b.title) || str(b.id) })
+			].concat(tagBadges(b)).concat([
 				b.summary ? el("div", { class: "summary", text: str(b.summary) }) : null,
 				el("div", { class: "by", text: by.join(" · ") })
-			]),
+			])),
 			el("td", { class: "num" }, [statusCell(b.status)]),
 			el("td", { class: "num" }, [b.priority ? el("span", { class: "badge pr-" + (PRIORITY_RANK[b.priority] === undefined ? "x" : b.priority), text: str(b.priority) }) : "-"]),
 			el("td", { class: "when", title: str(b.createdAt) }, [when(b.createdAt)])
@@ -651,6 +676,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 		var label = str(a.label) || str(a.name) || str(a.type) || "Mark";
 		if (a.type === "ARROW") return "Arrow" + (a.points_at ? " to " + (str(a.points_at.label) || str(a.points_at.name)) : "");
 		if (a.type === "POINT") return "Point on screen";
+		if (a.type === "NOTE") return "Note";
 		return label;
 	}
 
@@ -678,7 +704,17 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 
 	function inspector(r) {
 		var body = el("div", { class: "body" });
+		var u = r.unimplemented;
+		if (u && typeof u === "object") {
+			body.appendChild(el("div", null, [
+				el("div", { class: "sub", text: "Not built yet" }),
+				kvTable(u, [["message", "Message"], ["kind", "Clicked"], ["name", "Name"], ["id", "ID"], ["npc_index", "NPC index"],
+					["option", "Option"], ["option_number", "Option number"], ["world_point", "Tile"], ["menu_action", "Menu action"],
+					["clicked_tick", "Clicked on tick"], ["message_tick", "Message on tick"]])
+			]));
+		}
 		(Array.isArray(r.annotations) ? r.annotations : []).forEach(function (a, i) {
+			if (a.type === "NOTE") return;
 			var target = a.type === "ARROW" ? a.points_at : a;
 			var table = target ? kvTable(target, ID_KEYS) : null;
 			body.appendChild(el("div", null, [
@@ -818,7 +854,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 		var c = el("div", { class: "content" });
 		c.appendChild(el("h2", { text: title }));
 		c.appendChild(el("div", { class: "meta" }, [
-			el("span", null, [statusCell(status)]),
+			el("span", null, [statusCell(status)].concat(tagBadges(r))),
 			r.priority ? el("span", { class: "badge pr-" + (PRIORITY_RANK[r.priority] === undefined ? "x" : r.priority), text: str(r.priority) + " priority" }) : null,
 			el("span", null, [categoryIcon(r.category), str(r.category) || "Other"]),
 			el("span", { text: "Reported " + when(r.createdAt || r.captured_at), title: str(r.createdAt || r.captured_at) }),

@@ -32,6 +32,7 @@ public final class EditorOverlay extends Overlay
 	private static final Color SELECTED_BG = new Color(130, 80, 10, 240);
 	private static final Color FIELD_BG = new Color(10, 10, 10, 235);
 	private static final Color EDGE = new Color(255, 152, 31, 200);
+	private static final Color TOOLBAR_BG = new Color(30, 27, 22);
 
 	private final EditorController controller;
 	private final AnnotationPainter.Style style = AnnotationPainter.Style.inGame();
@@ -90,15 +91,17 @@ public final class EditorOverlay extends Overlay
 				renderNoteEditor(g, w, h);
 			}
 
-			renderHelp(g, state);
-
 			if (state == EditorController.State.SEND_PANEL)
 			{
 				renderSendPanel(g, w, h);
 			}
-			else if (state == EditorController.State.EDITING && !controller.isDragging())
+			else
 			{
-				renderTooltip(g, w, h);
+				if (state == EditorController.State.EDITING && !controller.isDragging())
+				{
+					renderTooltip(g, w, h);
+				}
+				renderToolbar(g, state);
 			}
 			return new Dimension(w, h);
 		}
@@ -126,12 +129,12 @@ public final class EditorOverlay extends Overlay
 	{
 		Target t = controller.hovered();
 		Point m = controller.mouse();
-		if (t == null || m == null || controller.layout().helpBar.contains(m))
+		if (t == null || m == null || controller.layout().toolbar.contains(m))
 		{
 			return;
 		}
 		String text = t.label;
-		if (controller.hoverCount() > 1)
+		if (controller.hoverCount() > 1 && controller.tool() != EditorController.Tool.TILE)
 		{
 			text += "   (" + (controller.hoverIndex() + 1) + "/" + controller.hoverCount() + ", scroll to cycle)";
 		}
@@ -158,7 +161,8 @@ public final class EditorOverlay extends Overlay
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
 
-		String header = "Note for mark " + (idx + 1) + " (Enter to save)";
+		String header = (a.type == Annotation.Type.NOTE ? "Note " : "Note for mark ") + (idx + 1)
+			+ "  (click anywhere when done)";
 		String body = controller.noteText() + (caretOn() ? "|" : " ");
 		List<String> lines = AnnotationPainter.wrap(body, fm, 260, 6);
 		int bw = Math.max(fm.stringWidth(header), 120);
@@ -187,45 +191,59 @@ public final class EditorOverlay extends Overlay
 		}
 	}
 
-	private void renderHelp(Graphics2D g, EditorController.State state)
+	/**
+	 * A solid box above the chat box: one line saying what a click does now, then the tool and
+	 * action buttons. Clicks inside it never reach the game frame behind it.
+	 */
+	private void renderToolbar(Graphics2D g, EditorController.State state)
 	{
 		EditorLayout l = controller.layout();
+		Rectangle bar = l.toolbar;
+		g.setColor(TOOLBAR_BG);
+		g.fillRect(bar.x, bar.y, bar.width, bar.height);
+		g.setStroke(new BasicStroke(1f));
+		g.setColor(ORANGE);
+		g.drawRect(bar.x, bar.y, bar.width - 1, bar.height - 1);
+
 		g.setFont(FontManager.getRunescapeSmallFont());
 		FontMetrics fm = g.getFontMetrics();
-		panel(g, l.helpBar, ColorScheme.BORDER_COLOR);
-
-		String line1;
-		String line2;
 		String flash = controller.message();
-		if (state == EditorController.State.SEND_PANEL)
+		String hint;
+		if (flash != null)
 		{
-			line1 = "Pick where this report goes, then press Send";
-			line2 = "Type a title  -  arrow keys move the category  -  Enter sends  -  Esc goes back";
+			hint = flash;
 		}
 		else if (state == EditorController.State.NOTE)
 		{
-			line1 = "Type a note for this mark";
-			line2 = "Enter or Esc saves it  -  clicking somewhere else saves it too";
+			hint = "Type your note, then click anywhere to save it";
 		}
 		else
 		{
-			line1 = "Callout: click anything to mark it, drag to draw an arrow";
-			line2 = "Scroll cycles what's under the cursor  -  Shift-click marks the tile  -  right-click a badge removes it";
+			switch (controller.tool())
+			{
+				case ARROW:
+					hint = "Arrow: drag from one spot to another";
+					break;
+				case TILE:
+					hint = "Tile: click a tile to mark it";
+					break;
+				default:
+					hint = "Mark: click anything to tag it, scroll to cycle what's under the cursor";
+					break;
+			}
 		}
-		if (flash != null)
-		{
-			line1 = flash;
-		}
-		drawCentered(g, line1, l.helpBar, l.helpBar.y + 3 + fm.getAscent(), flash != null ? YELLOW : ORANGE);
-		drawCentered(g, line2, l.helpBar, l.helpBar.y + 3 + fm.getAscent() + fm.getHeight(), Color.WHITE);
+		drawCentered(g, hint, bar, l.hintY + fm.getAscent(), flash != null ? YELLOW : Color.WHITE);
 
-		if (state != EditorController.State.SEND_PANEL)
+		Point m = controller.mouse();
+		EditorController.Tool tool = controller.tool();
+		for (int i = 0; i < l.toolButtons.length; i++)
 		{
-			Point m = controller.mouse();
-			button(g, l.sendButton, "Send (Enter)", m, false);
-			button(g, l.undoButton, "Undo (Ctrl+Z)", m, false);
-			button(g, l.discardButton, "Discard (Esc)", m, false);
+			button(g, l.toolButtons[i], EditorLayout.TOOL_LABELS[i], m, tool.ordinal() == i);
 		}
+		button(g, l.noteButton, "Note", m, false);
+		button(g, l.undoButton, "Undo", m, false);
+		button(g, l.discardButton, "Discard", m, false);
+		button(g, l.sendButton, "Send", m, false);
 	}
 
 	private void renderSendPanel(Graphics2D g, int w, int h)
@@ -277,8 +295,8 @@ public final class EditorOverlay extends Overlay
 			+ Categories.folderName(categories.get(controller.categoryIndex())) + "/";
 		drawCentered(g, info, l.panel, l.infoY + fm.getAscent(), ColorScheme.LIGHT_GRAY_COLOR);
 
-		button(g, l.panelSend, "Send (Enter)", m, false);
-		button(g, l.panelBack, "Back (Esc)", m, false);
+		button(g, l.panelSend, "Send", m, false);
+		button(g, l.panelBack, "Back", m, false);
 	}
 
 	private static void panel(Graphics2D g, Rectangle r, Color border)

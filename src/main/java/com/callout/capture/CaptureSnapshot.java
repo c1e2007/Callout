@@ -23,10 +23,11 @@ public final class CaptureSnapshot
 	public final List<Target> objects;
 	public final List<Target> tiles;
 	public final Map<String, Object> context;
+	public final Rectangle chatbox;
 
 	public CaptureSnapshot(BufferedImage frame, int canvasWidth, int canvasHeight, Rectangle viewport,
 		ZonedDateTime capturedAt, String playerName, List<Target> widgets, List<Target> actors,
-		List<Target> groundItems, List<Target> objects, List<Target> tiles, Map<String, Object> context)
+		List<Target> groundItems, List<Target> objects, List<Target> tiles, Map<String, Object> context, Rectangle chatbox)
 	{
 		this.frame = frame;
 		this.canvasWidth = canvasWidth;
@@ -40,6 +41,7 @@ public final class CaptureSnapshot
 		this.objects = objects;
 		this.tiles = tiles;
 		this.context = context;
+		this.chatbox = chatbox;
 	}
 
 	/**

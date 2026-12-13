@@ -10,7 +10,9 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * State of the markup editor. Input arrives on the AWT thread and rendering happens on the
@@ -24,6 +26,13 @@ public final class EditorController
 		EDITING,
 		NOTE,
 		SEND_PANEL
+	}
+
+	public enum Tool
+	{
+		MARK,
+		ARROW,
+		TILE
 	}
 
 	public interface Listener
@@ -47,6 +56,9 @@ public final class EditorController
 	private List<String> categories = Collections.emptyList();
 	private final List<Annotation> annotations = new ArrayList<>();
 	private int colorCounter;
+	private Tool tool = Tool.MARK;
+	private final Map<String, Object> extra = new LinkedHashMap<>();
+	private final List<String> tags = new ArrayList<>();
 
 	private Point mouse = new Point(-1, -1);
 	private List<Target> hover = Collections.emptyList();
@@ -76,9 +88,12 @@ public final class EditorController
 	{
 		this.snapshot = snapshot;
 		this.categories = new ArrayList<>(categories);
-		this.layout = new EditorLayout(snapshot.canvasWidth, snapshot.canvasHeight, categories.size());
+		this.layout = new EditorLayout(snapshot.canvasWidth, snapshot.canvasHeight, categories.size(), snapshot.chatbox);
 		annotations.clear();
 		colorCounter = 0;
+		tool = Tool.MARK;
+		extra.clear();
+		tags.clear();
 		hover = Collections.emptyList();
 		hoverIndex = 0;
 		pressPoint = null;
@@ -94,6 +109,40 @@ public final class EditorController
 		discardArmedAt = 0;
 		message = null;
 		state = State.EDITING;
+	}
+
+	/**
+	 * Fills the report in ahead of the user, for a capture that was started from a prompt. The
+	 * matched target (if any) is tagged with the note, and the title and category are preset.
+	 */
+	public synchronized void prefill(Target target, String note, String reportTitle, String category,
+		Map<String, Object> extraData, List<String> reportTags)
+	{
+		if (state == State.IDLE)
+		{
+			return;
+		}
+		Annotation a = target != null ? Annotation.target(target, colorCounter++) : Annotation.note(colorCounter++);
+		a.note = note == null ? "" : note;
+		annotations.add(a);
+		title.setLength(0);
+		if (reportTitle != null)
+		{
+			title.append(reportTitle.length() > MAX_TITLE ? reportTitle.substring(0, MAX_TITLE) : reportTitle);
+		}
+		int c = category == null ? -1 : categories.indexOf(category);
+		if (c >= 0)
+		{
+			categoryIndex = c;
+		}
+		if (extraData != null)
+		{
+			extra.putAll(extraData);
+		}
+		if (reportTags != null)
+		{
+			tags.addAll(reportTags);
+		}
 	}
 
 	public synchronized boolean isActive()
@@ -121,6 +170,11 @@ public final class EditorController
 	EditorLayout layout()
 	{
 		return layout;
+	}
+
+	Tool tool()
+	{
+		return tool;
 	}
 
 	List<Annotation> annotations()
@@ -217,7 +271,20 @@ public final class EditorController
 		mouse = p;
 		if (state == State.EDITING || state == State.NOTE)
 		{
-			List<Target> now = snapshot.targetsAt(p);
+			List<Target> now;
+			if (layout.toolbar.contains(p))
+			{
+				now = Collections.emptyList();
+			}
+			else if (tool == Tool.TILE)
+			{
+				Target tile = snapshot.tileAt(p);
+				now = tile == null ? Collections.<Target>emptyList() : Collections.singletonList(tile);
+			}
+			else
+			{
+				now = snapshot.targetsAt(p);
+			}
 			if (!sameTargets(now, hover))
 			{
 				hover = now;
@@ -254,23 +321,13 @@ public final class EditorController
 			commitNote();
 		}
 
-		if (!rightButton)
+		if (layout.toolbar.contains(p))
 		{
-			if (layout.sendButton.contains(p))
+			if (!rightButton)
 			{
-				openSendPanel();
-				return;
+				toolbarClick(p);
 			}
-			if (layout.undoButton.contains(p))
-			{
-				undo();
-				return;
-			}
-			if (layout.discardButton.contains(p))
-			{
-				escapeInEditor();
-				return;
-			}
+			return;
 		}
 
 		int badge = badgeAt(p);
@@ -308,7 +365,7 @@ public final class EditorController
 		}
 	}
 
-	synchronized void mouseReleased(Point p, boolean shift)
+	synchronized void mouseReleased(Point p)
 	{
 		if (state != State.EDITING || pressPoint == null)
 		{
@@ -320,7 +377,7 @@ public final class EditorController
 			if (dragging)
 			{
 				Point from = dragFrom();
-				Target end = shift ? snapshot.tileAt(p) : firstOrNull(snapshot.targetsAt(p));
+				Target end = tool == Tool.TILE ? snapshot.tileAt(p) : firstOrNull(snapshot.targetsAt(p));
 				annotations.add(Annotation.arrow(new Point(from), new Point(p), end, colorCounter++));
 				startNote(annotations.size() - 1);
 				return;
@@ -332,7 +389,17 @@ public final class EditorController
 				return;
 			}
 
-			Target t = shift ? snapshot.tileAt(p) : hovered();
+			if (tool == Tool.ARROW)
+			{
+				flash("Drag from one spot to another to draw an arrow");
+				return;
+			}
+			Target t = hovered();
+			if (tool == Tool.TILE && t == null)
+			{
+				flash("Click a tile inside the game view to mark it");
+				return;
+			}
 			if (t == null)
 			{
 				annotations.add(Annotation.point(new Point(p), colorCounter++));
@@ -388,51 +455,13 @@ public final class EditorController
 				}
 				break;
 			case SEND_PANEL:
-				if (code == KeyEvent.VK_ENTER)
-				{
-					send();
-				}
-				else if (code == KeyEvent.VK_ESCAPE)
-				{
-					state = State.EDITING;
-				}
-				else if (code == KeyEvent.VK_BACK_SPACE)
+				if (code == KeyEvent.VK_BACK_SPACE)
 				{
 					backspace(title);
 				}
 				else if (ctrl && code == KeyEvent.VK_V)
 				{
 					paste(title, MAX_TITLE);
-				}
-				else if (code == KeyEvent.VK_LEFT)
-				{
-					moveCategory(-1);
-				}
-				else if (code == KeyEvent.VK_RIGHT)
-				{
-					moveCategory(1);
-				}
-				else if (code == KeyEvent.VK_UP)
-				{
-					moveCategory(-layout.categoryColumns);
-				}
-				else if (code == KeyEvent.VK_DOWN)
-				{
-					moveCategory(layout.categoryColumns);
-				}
-				break;
-			case EDITING:
-				if (code == KeyEvent.VK_ENTER)
-				{
-					openSendPanel();
-				}
-				else if (code == KeyEvent.VK_ESCAPE)
-				{
-					escapeInEditor();
-				}
-				else if ((ctrl && code == KeyEvent.VK_Z) || code == KeyEvent.VK_BACK_SPACE)
-				{
-					undo();
 				}
 				break;
 			default:
@@ -476,7 +505,12 @@ public final class EditorController
 	{
 		if (noteIndex >= 0 && noteIndex < annotations.size())
 		{
-			annotations.get(noteIndex).note = noteBuffer.toString().trim();
+			Annotation a = annotations.get(noteIndex);
+			a.note = noteBuffer.toString().trim();
+			if (a.type == Annotation.Type.NOTE && a.note.isEmpty())
+			{
+				annotations.remove(noteIndex);
+			}
 		}
 		noteIndex = -1;
 		noteBuffer.setLength(0);
@@ -492,7 +526,38 @@ public final class EditorController
 		}
 	}
 
-	private void escapeInEditor()
+	private void toolbarClick(Point p)
+	{
+		for (int i = 0; i < layout.toolButtons.length; i++)
+		{
+			if (layout.toolButtons[i].contains(p))
+			{
+				tool = Tool.values()[i];
+				hover = Collections.emptyList();
+				hoverIndex = 0;
+				return;
+			}
+		}
+		if (layout.noteButton.contains(p))
+		{
+			annotations.add(Annotation.note(colorCounter++));
+			startNote(annotations.size() - 1);
+		}
+		else if (layout.undoButton.contains(p))
+		{
+			undo();
+		}
+		else if (layout.discardButton.contains(p))
+		{
+			discard();
+		}
+		else if (layout.sendButton.contains(p))
+		{
+			openSendPanel();
+		}
+	}
+
+	private void discard()
 	{
 		long now = System.currentTimeMillis();
 		if (annotations.isEmpty() || now - discardArmedAt < DISCARD_CONFIRM_MS)
@@ -502,7 +567,7 @@ public final class EditorController
 			return;
 		}
 		discardArmedAt = now;
-		flash("Press Esc (or Discard) again to throw this report away");
+		flash("Click Discard again to throw this report away");
 	}
 
 	private void openSendPanel()
@@ -538,19 +603,10 @@ public final class EditorController
 		}
 	}
 
-	private void moveCategory(int delta)
-	{
-		int next = categoryIndex + delta;
-		if (next >= 0 && next < categories.size())
-		{
-			categoryIndex = next;
-		}
-	}
-
 	private void send()
 	{
 		ReportRequest request = new ReportRequest(snapshot, new ArrayList<>(annotations), title.toString().trim(),
-			categories.get(categoryIndex), EditorLayout.PRIORITIES[priority]);
+			categories.get(categoryIndex), EditorLayout.PRIORITIES[priority], new LinkedHashMap<>(extra), new ArrayList<>(tags));
 		reset();
 		listener.send(request);
 	}
@@ -565,6 +621,8 @@ public final class EditorController
 		dragPoint = null;
 		dragging = false;
 		noteIndex = -1;
+		extra.clear();
+		tags.clear();
 	}
 
 	private void flash(String text)

@@ -141,6 +141,11 @@ public final class ReportExporter
 		root.put("captured_at", s.capturedAt.toInstant().toString());
 		root.put("captured_at_local", s.capturedAt.toOffsetDateTime().toString());
 		root.put("plugin_version", pluginVersion);
+		if (!r.tags.isEmpty())
+		{
+			root.put("tags", new ArrayList<>(r.tags));
+		}
+		root.putAll(r.extra);
 		root.put("coordinates_note", "screen_bounds, from and to are game canvas pixels. "
 			+ "screenshot.png is drawn at " + exportScale(s) + "x canvas size; clean.png is the client's own frame.");
 
@@ -197,6 +202,10 @@ public final class ReportExporter
 				m.put("type", "POINT");
 				m.put("note", a.note);
 				m.put("screen_point", new int[]{a.from.x, a.from.y});
+				break;
+			case NOTE:
+				m.put("type", "NOTE");
+				m.put("note", a.note);
 				break;
 		}
 		return m;
@@ -342,6 +351,8 @@ public final class ReportExporter
 				return a.target.kind == Target.Kind.TILE ? a.target.label : a.target.label + where(a.target.data);
 			case ARROW:
 				return "Arrow" + (a.target != null ? " to " + a.target.label + where(a.target.data) : "");
+			case NOTE:
+				return "Note";
 			default:
 				return "Point at " + a.from.x + ", " + a.from.y;
 		}

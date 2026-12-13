@@ -138,6 +138,10 @@ public final class GitHubDashboard
 		e.addProperty("marks", marks.size());
 		e.addProperty("summary", firstNote(marks));
 		e.addProperty("where", where(report));
+		if (report.has("tags") && report.get("tags").isJsonArray())
+		{
+			e.add("tags", report.get("tags"));
+		}
 		return e;
 	}
 

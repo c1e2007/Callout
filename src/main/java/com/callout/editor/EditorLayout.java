@@ -10,11 +10,17 @@ public final class EditorLayout
 {
 	static final String[] PRIORITIES = {"Low", "Medium", "High"};
 
-	private static final int TOP = 6;
-	private static final int HELP_H = 32;
-	private static final int BUTTON_W = 96;
+	static final String[] TOOL_LABELS = {"Mark", "Arrow", "Tile"};
+
+	private static final int FIXED_CHAT_W = 519;
+	private static final int FIXED_CHAT_H = 165;
+	private static final int BAR_PAD = 5;
+	private static final int HINT_H = 15;
 	private static final int BUTTON_H = 20;
-	private static final int BUTTON_GAP = 6;
+	private static final int BUTTON_GAP = 4;
+	private static final int GROUP_GAP = 10;
+	private static final int BAR_H = BAR_PAD + HINT_H + 3 + BUTTON_H + BAR_PAD;
+	private static final int BAR_MARGIN = 2;
 
 	private static final int PANEL_PAD = 10;
 	private static final int HEADER_H = 22;
@@ -24,10 +30,13 @@ public final class EditorLayout
 	private static final int PRIORITY_W = 70;
 	private static final int INFO_H = 16;
 
-	final Rectangle helpBar;
-	final Rectangle sendButton;
+	final Rectangle toolbar;
+	final int hintY;
+	final Rectangle[] toolButtons;
+	final Rectangle noteButton;
 	final Rectangle undoButton;
 	final Rectangle discardButton;
+	final Rectangle sendButton;
 
 	final Rectangle panel;
 	final Rectangle titleField;
@@ -40,16 +49,48 @@ public final class EditorLayout
 	final Rectangle panelSend;
 	final Rectangle panelBack;
 
-	EditorLayout(int canvasWidth, int canvasHeight, int categoryCount)
+	/**
+	 * The toolbar sits in a solid box directly above the chat box, at the chat box's width, so it
+	 * never covers the game view's middle and the chat line that explains a bug stays readable.
+	 */
+	EditorLayout(int canvasWidth, int canvasHeight, int categoryCount, Rectangle chatbox)
 	{
-		int helpW = Math.min(canvasWidth - 20, 620);
-		helpBar = new Rectangle((canvasWidth - helpW) / 2, TOP, helpW, HELP_H);
-		int buttonsW = BUTTON_W * 3 + BUTTON_GAP * 2;
-		int bx = (canvasWidth - buttonsW) / 2;
-		int by = helpBar.y + helpBar.height + 4;
-		sendButton = new Rectangle(bx, by, BUTTON_W, BUTTON_H);
-		undoButton = new Rectangle(bx + BUTTON_W + BUTTON_GAP, by, BUTTON_W, BUTTON_H);
-		discardButton = new Rectangle(bx + (BUTTON_W + BUTTON_GAP) * 2, by, BUTTON_W, BUTTON_H);
+		int barX;
+		int barW;
+		int chatTop;
+		if (chatbox != null && chatbox.width > 0 && chatbox.y > BAR_H)
+		{
+			barX = chatbox.x;
+			barW = chatbox.width;
+			chatTop = chatbox.y;
+		}
+		else
+		{
+			barX = 0;
+			barW = Math.min(FIXED_CHAT_W, canvasWidth);
+			chatTop = Math.max(BAR_H + BAR_MARGIN, canvasHeight - FIXED_CHAT_H);
+		}
+		toolbar = new Rectangle(barX, chatTop - BAR_H - BAR_MARGIN, barW, BAR_H);
+		hintY = toolbar.y + BAR_PAD;
+
+		int buttons = TOOL_LABELS.length + 4;
+		int buttonW = (barW - BAR_PAD * 2 - BUTTON_GAP * (buttons - 3) - GROUP_GAP * 2) / buttons;
+		int by = toolbar.y + BAR_PAD + HINT_H + 3;
+		int x = barX + BAR_PAD;
+		toolButtons = new Rectangle[TOOL_LABELS.length];
+		for (int i = 0; i < TOOL_LABELS.length; i++)
+		{
+			toolButtons[i] = new Rectangle(x, by, buttonW, BUTTON_H);
+			x += buttonW + BUTTON_GAP;
+		}
+		x += GROUP_GAP - BUTTON_GAP;
+		noteButton = new Rectangle(x, by, buttonW, BUTTON_H);
+		x += buttonW + BUTTON_GAP;
+		undoButton = new Rectangle(x, by, buttonW, BUTTON_H);
+		x += buttonW + GROUP_GAP;
+		discardButton = new Rectangle(x, by, buttonW, BUTTON_H);
+		x += buttonW + BUTTON_GAP;
+		sendButton = new Rectangle(x, by, barX + barW - BAR_PAD - x, BUTTON_H);
 
 		int panelW = Math.min(canvasWidth - 40, 500);
 		int innerW = panelW - PANEL_PAD * 2;

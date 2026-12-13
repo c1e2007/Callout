@@ -78,23 +78,44 @@ Good to know:
 
 Press **Ctrl+Shift+B** (change it under **Capture hotkey**). You need to be logged in.
 
-| Action | What it does |
-|---|---|
-| Hover | Highlights what the click would mark, with a tooltip naming it |
-| Scroll | Cycles through everything under the cursor (an NPC on a tile under a tree, and so on) |
-| Click | Marks the highlighted thing and opens a note for it |
-| Shift-click | Marks the tile itself |
-| Click on empty space | Drops a point mark |
-| Drag | Draws an arrow; it records what it points at |
-| Click a badge | Reopens that mark's note |
-| Right-click a badge | Removes the mark |
-| Ctrl+Z | Undoes the last mark |
-| Enter | Opens the send panel |
-| Esc twice | Throws the report away |
+The editor's toolbar sits in a solid box just above the chat box, so it stays out of the game view
+and clicks on it never land on the game behind it. Everything is a button:
 
-The send panel takes an optional title, a priority (Low, Medium, High) and a category. Arrow keys move
-through the categories, Enter sends. The plugin remembers the last category you used. Without a title,
-the report is named after the first note.
+| Button | What it does |
+|---|---|
+| Mark | Click anything to tag it and write a note. Clicking empty space drops a point mark |
+| Arrow | Drag from one spot to another; the arrow records what it points at |
+| Tile | Click a tile to tag the tile itself |
+| Note | Adds a plain note that isn't tied to anything. Notes are listed together in the top-left corner |
+| Undo | Removes the last mark |
+| Discard | Throws the report away (click it twice) |
+| Send | Opens the send panel |
+
+Hovering highlights what a click would tag, and the scroll wheel cycles through everything under the
+cursor (an NPC on a tile under a tree, and so on). Dragging draws an arrow with any tool. Click a
+badge to reopen its note, and right-click a badge to remove it. Type a note, then click anywhere to
+save it.
+
+The send panel takes an optional title, a priority (Low, Medium, High) and a category, with **Send**
+and **Back** buttons. The plugin remembers the last category you used. Without a title, the report is
+named after the first note.
+
+### Unbuilt content
+
+When you click an NPC, object or item option and the game answers **Nothing interesting happens.**, a
+box above the chat asks whether to report it:
+
+- **Report it** opens the editor with the thing already tagged and a note naming it, its ID, the option
+  number and the tile, for example `Climb-up Ladder (object 16683, option 1) at 3222, 3218, 0`. The
+  report is tagged **Not built yet** and its `report.json` has an `unimplemented` section with the
+  same data, so a developer can go straight to the right ID and option.
+- **Not now** hides the box. It goes away by itself after 20 seconds too.
+- **Never for this** stops asking about that thing and option. The list is under **Never ask about**
+  in the plugin settings, where you can delete a line to be asked again.
+
+Each thing and option is only offered once per session. Add other messages your server uses under
+**Messages to watch for**, one per line, or turn the box off with **Offer to report unbuilt content**.
+On the dashboard, the **Tags** filter shows just the Not built yet reports.
 
 Categories are every skill (Sailing and Construction included), plus Combat, Bosses, Minigames, Quests,
 Interfaces, Items, NPCs, World/Map and Other. Add your own under **Extra categories**, separated by
@@ -150,6 +171,6 @@ docs/                    a copy of the dashboard page for this repository's own 
 ./gradlew test jar
 ```
 
-The jar is written to `build/libs/`. Pushing a tag like `v1.4.2` builds it and publishes a release with
+The jar is written to `build/libs/`. Pushing a tag like `v1.5.0` builds it and publishes a release with
 the jar attached. You can also run the **Build and release** workflow from the Actions tab and type the
 tag there.
