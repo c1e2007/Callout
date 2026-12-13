@@ -21,3 +21,5 @@ folder to `/ (root)`, and press **Save**.
   is kept in that browser only.
 - Each report lives in `bugs/<id>/` (`marked.png`, `clean.png`, `report.json`), and `bugs/index.json` lists
   them all. `CLAUDE.md` explains the format so Claude Code can work through open reports.
+- The page uses the game's fonts from `fonts/` (RuneLite's copies, BSD 2-Clause, see
+  `fonts/LICENSE-RuneLite.txt`) and loads category icons from the Old School RuneScape Wiki.

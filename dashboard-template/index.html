@@ -6,6 +6,9 @@
 <meta name="referrer" content="no-referrer">
 <title>Callout Dashboard</title>
 <style>
+@font-face { font-family: "RuneScape"; src: url("fonts/runescape.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "RuneScape Bold"; src: url("fonts/runescape_bold.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "RuneScape Small"; src: url("fonts/runescape_small.ttf") format("truetype"); font-display: swap; }
 :root {
 	--bg: #14110d;
 	--panel: #241e17;
@@ -191,6 +194,27 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 	.bug { grid-template-columns: 6px 1fr; }
 	.side { flex-direction: row; align-items: center; grid-column: 2; }
 }
+
+body, button, .pill, .search, select.sort {
+	font-family: "RuneScape", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	font-size: 16px;
+	-webkit-font-smoothing: none;
+	font-smooth: never;
+}
+body { text-shadow: 1px 1px 0 #000; }
+h1, h2, h3, .btn, .badge, .bug .title, .row .label, .meta b, .counts span b, .section > h3 {
+	font-family: "RuneScape Bold", system-ui, sans-serif;
+	font-weight: normal;
+	font-size: 16px;
+}
+header.top h1 { font-size: 32px; }
+.detail h2 { font-size: 32px; }
+.meta, .summary, .hint, .shot .cap, .counts, header.top .repo, .pill .n {
+	font-family: "RuneScape Small", system-ui, sans-serif;
+	font-size: 16px;
+}
+textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; text-shadow: none; }
+.ico { width: 20px; height: 20px; object-fit: contain; image-rendering: pixelated; vertical-align: -4px; margin-right: 5px; }
 </style>
 </head>
 <body>
@@ -448,10 +472,39 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 		});
 	}
 
-	function pill(label, on, count, onclick) {
+	function pill(label, on, count, onclick, icon) {
 		return el("button", { class: "pill" + (on ? " on" : ""), type: "button", onclick: onclick }, [
-			label, count === null ? null : el("span", { class: "n", text: String(count) })
+			icon || null, label, count === null ? null : el("span", { class: "n", text: String(count) })
 		]);
+	}
+
+	var WIKI_FILES = "https://oldschool.runescape.wiki/w/Special:FilePath/";
+	var CATEGORY_ICONS = {
+		"Combat": "Combat icon.png",
+		"Bosses": "Combat achievements icon.png",
+		"Minigames": "Minigame icon.png",
+		"Quests": "Quest point icon.png",
+		"Interfaces": "Settings.png",
+		"Items": "Inventory.png",
+		"NPCs": "Hans chathead.png",
+		"World/Map": "World map icon.png",
+		"Other": "Achievement Diaries icon.png"
+	};
+
+	function categoryIcon(category) {
+		var name = str(category) || "Other";
+		var file = CATEGORY_ICONS[name] || name + " icon.png";
+		var img = el("img", { class: "ico", alt: "", loading: "lazy", src: WIKI_FILES + encodeURIComponent(file.replace(/ /g, "_")) });
+		img.addEventListener("error", function () { img.remove(); });
+		return img;
+	}
+
+	function writeError(e) {
+		if (e && (e.status === 401 || e.status === 403 || e.status === 404)) {
+			return "Your saved token can't change " + (detectRepo() || "this repository") + ". In Settings, save a token made "
+				+ "for this repository with Contents: Read and write.";
+		}
+		return e && e.message ? e.message : String(e);
 	}
 
 	function renderList() {
@@ -484,7 +537,7 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 			catRow.appendChild(pill(c, !!state.categories[c], n, function () {
 				if (state.categories[c]) delete state.categories[c]; else state.categories[c] = true;
 				renderList();
-			}));
+			}, categoryIcon(c)));
 		});
 
 		var search = el("input", { class: "search inset", type: "search", placeholder: "Search titles, notes, players, places...", value: state.search });
@@ -519,7 +572,7 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 
 	function bugRow(b) {
 		var meta = el("div", { class: "meta" }, [
-			el("span", null, [el("b", { text: str(b.category) || "Other" })]),
+			el("span", null, [categoryIcon(b.category), el("b", { text: str(b.category) || "Other" })]),
 			el("span", { text: when(b.createdAt), title: str(b.createdAt) }),
 			b.reporter ? el("span", { text: "by " + str(b.reporter) }) : null,
 			b.where ? el("span", { text: "at " + str(b.where) }) : null,
@@ -653,7 +706,7 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 				toast("Marked " + statusLabel(status) + ".");
 				route();
 			})
-			.catch(function (e) { toast(e.message, true); });
+			.catch(function (e) { toast(writeError(e), true); });
 	}
 
 	function addNote(id, text, button) {
@@ -673,7 +726,7 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 			state.reports[id] = r;
 			toast("Note added.");
 			route();
-		}).catch(function (e) { toast(e.message, true); button.disabled = false; });
+		}).catch(function (e) { toast(writeError(e), true); button.disabled = false; });
 	}
 
 	function renderDetail(id) {
@@ -703,7 +756,7 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 		box.appendChild(el("div", { class: "meta" }, [
 			el("span", { class: "badge st-" + status, text: statusLabel(status) }),
 			r.priority ? el("span", { class: "badge pr-" + (PRIORITY_RANK[r.priority] === undefined ? "x" : r.priority), text: str(r.priority) }) : null,
-			el("span", null, [el("b", { text: str(r.category) || "Other" })]),
+			el("span", null, [categoryIcon(r.category), el("b", { text: str(r.category) || "Other" })]),
 			el("span", { text: "Reported " + when(r.createdAt || r.captured_at), title: str(r.createdAt || r.captured_at) }),
 			r.reporter ? el("span", { text: "by " + str(r.reporter) }) : null,
 			p.world_point ? el("span", { text: "at " + str(p.world_point) + (p.region_id ? " (region " + str(p.region_id) + ")" : "") }) : null,
@@ -789,9 +842,9 @@ textarea { width: 100%; min-height: 70px; padding: 8px 10px; resize: vertical; }
 				el("label", { text: "Repository" }), repoInput,
 				el("label", { text: "GitHub token" }), tokenInput,
 				el("div", { class: "hint", style: "margin-top:6px" }, [
-					"Make a fine-grained token at ",
-					el("a", { href: "https://github.com/settings/personal-access-tokens/new", target: "_blank", rel: "noopener noreferrer", text: "github.com/settings/personal-access-tokens" }),
-					": pick only this repository and give it Contents read and write. Don't save a token on a shared computer."
+					"Make one on ",
+					el("a", { href: "https://github.com/settings/personal-access-tokens/new?name=Callout+dashboard&description=Changes+reports+on+the+Callout+dashboard&expires_in=none&contents=write", target: "_blank", rel: "noopener noreferrer", text: "this GitHub page" }),
+					" (everything is picked except the repository). Under Repository access choose Only select repositories, pick this one, then Generate token and paste it here. Don't save a token on a shared computer."
 				]),
 				el("div", { class: "row" }, [forget, el("button", { class: "btn", type: "button", text: "Cancel", onclick: close }), save])
 			])

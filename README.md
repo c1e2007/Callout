@@ -64,6 +64,12 @@ Good to know:
   `GitHubSetup.CLIENT_ID`. Leaving it empty switches the plugin to the token setup.
 - To mark reports fixed or add notes on the web page, press **Settings** on the page and paste a
   fine-grained token. It stays in that browser only.
+- Setup only uses an empty repository, or one that already holds a Callout dashboard. It won't put
+  reports in a repository with other files in it, such as a plugin's source code.
+- The dashboard uses the game's fonts, from RuneLite's copies (BSD 2-Clause, see
+  `dashboard-template/fonts/LICENSE-RuneLite.txt`). Category icons are loaded from the
+  [Old School RuneScape Wiki](https://oldschool.runescape.wiki) when the page opens. Images and fonts
+  of Old School RuneScape belong to Jagex.
 - [`CLAUDE.md`](CLAUDE.md) (also copied into every dashboard) explains the report files so Claude Code
   can pick up open reports, fix them, add to `claudeNotes` and set `status` to `fixed`.
 
@@ -143,6 +149,6 @@ docs/                    a copy of the dashboard page for this repository's own 
 ./gradlew test jar
 ```
 
-The jar is written to `build/libs/`. Pushing a tag like `v1.2.0` builds it and publishes a release with
+The jar is written to `build/libs/`. Pushing a tag like `v1.3.0` builds it and publishes a release with
 the jar attached. You can also run the **Build and release** workflow from the Actions tab and type the
 tag there.

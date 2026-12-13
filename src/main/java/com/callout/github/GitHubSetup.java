@@ -3,7 +3,10 @@ package com.callout.github;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Sets up a player's own bug dashboard: the dashboard page goes into their repository and GitHub Pages
@@ -31,7 +34,13 @@ public final class GitHubSetup
 		{"bugs/index.json", "bugs/index.json"},
 		{"README.md", "README.md"},
 		{"CLAUDE.md", "CLAUDE.md"},
+		{"fonts/runescape.ttf", "fonts/runescape.ttf"},
+		{"fonts/runescape_bold.ttf", "fonts/runescape_bold.ttf"},
+		{"fonts/runescape_small.ttf", "fonts/runescape_small.ttf"},
+		{"fonts/LICENSE-RuneLite.txt", "fonts/LICENSE-RuneLite.txt"},
 	};
+	private static final Set<String> DASHBOARD_NAMES = new HashSet<>(Arrays.asList(
+		"index.html", "bugs", "fonts", "claude.md", ".gitignore", ".gitattributes", ".nojekyll"));
 
 	public interface Ui
 	{
@@ -139,6 +148,16 @@ public final class GitHubSetup
 	private Result finish(String token, String repo, String branch, boolean fresh, boolean privateRepo, Ui ui)
 		throws IOException
 	{
+		if (!fresh)
+		{
+			String other = otherFile(token, repo);
+			if (other != null)
+			{
+				throw new IOException(repo + " already holds other files (for example " + other + "), so Callout won't "
+					+ "put reports there. Pick an empty repository, or leave Repository blank and Callout makes "
+					+ DEFAULT_REPO_NAME + " for you.");
+			}
+		}
 		ui.progress("Adding the dashboard page...");
 		try
 		{
@@ -170,6 +189,19 @@ public final class GitHubSetup
 			pagesUrl = defaultPagesUrl(repo);
 		}
 		return new Result(repo, token, pagesUrl, pagesOn, privateRepo);
+	}
+
+	private String otherFile(String token, String repo) throws IOException
+	{
+		for (String name : api.rootNames(token, repo))
+		{
+			String lower = name.toLowerCase(Locale.ROOT);
+			if (!DASHBOARD_NAMES.contains(lower) && !lower.startsWith("readme") && !lower.startsWith("license"))
+			{
+				return name;
+			}
+		}
+		return null;
 	}
 
 	private static boolean isPrivate(JsonObject repo)

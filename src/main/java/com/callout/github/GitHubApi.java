@@ -5,7 +5,9 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import okhttp3.FormBody;
@@ -137,6 +139,41 @@ public final class GitHubApi
 			body.addProperty("sha", sha);
 		}
 		call(token, new Request.Builder().url(contentsUrl(repo, path)).put(RequestBody.create(JSON, gson.toJson(body))), false);
+	}
+
+	/**
+	 * Names of the files and folders at the top of the default branch; empty for an empty repository.
+	 */
+	List<String> rootNames(String token, String repo) throws IOException
+	{
+		Request request = authed(token, new Request.Builder().url(repoUrl(repo).addPathSegment("contents").build()).get())
+			.header("Accept", "application/vnd.github+json")
+			.build();
+		try (Response response = http.newCall(request).execute())
+		{
+			if (response.code() == 404)
+			{
+				return new ArrayList<>();
+			}
+			if (!response.isSuccessful())
+			{
+				throw failure(response);
+			}
+			ResponseBody body = response.body();
+			JsonElement element = gson.fromJson(body == null ? "" : body.string(), JsonElement.class);
+			List<String> names = new ArrayList<>();
+			if (element != null && element.isJsonArray())
+			{
+				for (JsonElement entry : element.getAsJsonArray())
+				{
+					if (entry.isJsonObject() && entry.getAsJsonObject().has("name"))
+					{
+						names.add(entry.getAsJsonObject().get("name").getAsString());
+					}
+				}
+			}
+			return names;
+		}
 	}
 
 	JsonObject user(String token) throws IOException

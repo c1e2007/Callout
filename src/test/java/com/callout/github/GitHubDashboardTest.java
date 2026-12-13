@@ -9,8 +9,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import okhttp3.OkHttpClient;
 import okhttp3.mockwebserver.Dispatcher;
 import okhttp3.mockwebserver.MockResponse;
@@ -264,6 +266,46 @@ public class GitHubDashboardTest
 	}
 
 	@Test
+	public void setupRefusesARepositoryThatHoldsOtherFiles() throws Exception
+	{
+		fake.repoExists = true;
+		fake.files.put("README.md", "mine".getBytes(StandardCharsets.UTF_8));
+		fake.files.put("src/main/java/Plugin.java", "class Plugin {}".getBytes(StandardCharsets.UTF_8));
+		for (boolean withToken : new boolean[]{true, false})
+		{
+			try
+			{
+				if (withToken)
+				{
+					new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+				}
+				else
+				{
+					new GitHubSetup(api, "client", ms -> { }).run("Callout-Reports", ui(new ArrayList<>()));
+				}
+				fail();
+			}
+			catch (IOException e)
+			{
+				assertTrue(e.getMessage(), e.getMessage().contains("already holds other files (for example src)"));
+			}
+		}
+		assertNull(fake.files.get("index.html"));
+		assertNull(fake.pagesBranch);
+	}
+
+	@Test
+	public void setupSeedsTheGameFonts() throws Exception
+	{
+		fake.repoExists = true;
+		new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+		for (String font : new String[]{"fonts/runescape.ttf", "fonts/runescape_bold.ttf", "fonts/runescape_small.ttf", "fonts/LICENSE-RuneLite.txt"})
+		{
+			assertArrayEquals(GitHubSetup.template(font), fake.files.get(font));
+		}
+	}
+
+	@Test
 	public void tokenSetupNamesAPrivateRepositoryWhenPagesIsRefused() throws Exception
 	{
 		fake.repoExists = true;
@@ -431,6 +473,24 @@ public class GitHubDashboardTest
 					return new MockResponse().setResponseCode(201).setBody("{}");
 				}
 				return ok("{\"html_url\":\"https://someone.github.io/Callout-Reports/\"}");
+			}
+			if (path.equals("/api/repos/someone/Callout-Reports/contents"))
+			{
+				Set<String> names = new LinkedHashSet<>();
+				for (String file : files.keySet())
+				{
+					names.add(file.contains("/") ? file.substring(0, file.indexOf('/')) : file);
+				}
+				if (names.isEmpty())
+				{
+					return code(404, "This repository is empty.");
+				}
+				StringBuilder list = new StringBuilder("[");
+				for (String name : names)
+				{
+					list.append(list.length() > 1 ? "," : "").append("{\"name\":\"").append(name).append("\"}");
+				}
+				return ok(list.append("]").toString());
 			}
 			if (path.startsWith(contents))
 			{
