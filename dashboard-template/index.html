@@ -46,12 +46,10 @@ button, input, textarea, select { font: inherit; color: inherit; }
 	background: rgba(13, 10, 7, .88); backdrop-filter: blur(8px);
 }
 .topbar .inner { max-width: 1080px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 14px; }
-.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand .brand-icon { width: 34px; height: 34px; object-fit: contain; }
 .brand .logo { font-size: 24px; color: var(--gold); text-shadow: 1px 1px 0 #000; }
-.brand .tag { color: var(--muted); font-size: 13px; }
 .topbar .spacer { flex: 1; }
-.topbar .repo { color: var(--muted); font-size: 13px; }
-.topbar .repo b { color: var(--text); font-weight: 600; }
 
 #body { max-width: 1080px; margin: 0 auto; padding: 0 20px 40px; }
 
@@ -191,7 +189,6 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 .tandc a { color: var(--muted); }
 
 @media (max-width: 640px) {
-	.topbar .repo { display: none; }
 	.hero h1 { font-size: 26px; }
 	#content td.when, #content th:last-child { display: none; }
 	.card .content { padding: 18px 16px; }
@@ -201,9 +198,8 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 <body>
 <header class="topbar">
 	<div class="inner">
-		<div class="brand"><span class="logo rs">Callout</span><span class="tag">Bug Reports</span></div>
+		<div class="brand"><img class="brand-icon" id="brandIcon" alt=""><span class="logo rs">Bug Reports</span></div>
 		<span class="spacer"></span>
-		<span class="repo">Reports from <b id="repoLabel"></b></span>
 		<button class="btn ghost" id="refreshBtn" type="button">Refresh</button>
 		<button class="btn ghost" id="settingsBtn" type="button">Settings</button>
 	</div>
@@ -478,34 +474,40 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 
 	var WIKI_FILES = "https://oldschool.runescape.wiki/w/Special:FilePath/";
 	var CATEGORY_ICONS = {
-		"Combat": "icons/fighting.gif",
-		"Bosses": "icons/monsters.gif",
-		"Minigames": "icons/forum_games.gif",
-		"Quests": "icons/quest.gif",
-		"Interfaces": "icons/tech_support.gif",
-		"Items": "icons/item_discussion.gif",
-		"NPCs": "icons/compliments.gif",
-		"World/Map": "icons/general.gif",
-		"Other": "icons/bug.gif"
+		"Combat": "Combat icon.png",
+		"Bosses": "Combat achievements icon.png",
+		"Minigames": "Minigame icon.png",
+		"Quests": "Quest point icon.png",
+		"Interfaces": "Settings.png",
+		"Items": "Inventory.png",
+		"NPCs": "Hans chathead.png",
+		"World/Map": "World map icon.png",
+		"Other": "Achievement Diaries icon.png"
 	};
 	var SKILL_ICONS = ["Agility", "Attack", "Cooking", "Crafting", "Defence", "Farming", "Firemaking", "Fishing", "Fletching",
 		"Herblore", "Hitpoints", "Magic", "Mining", "Prayer", "Ranged", "Runecraft", "Slayer", "Smithing", "Strength",
 		"Thieving", "Woodcutting"];
 
-	function categoryIcon(category) {
-		var name = str(category) || "Other";
-		var src;
-		if (CATEGORY_ICONS[name]) src = "img/" + CATEGORY_ICONS[name];
-		else if (SKILL_ICONS.indexOf(name) >= 0) src = "img/skills/" + name.toLowerCase() + ".png";
-		else src = WIKI_FILES + encodeURIComponent((name + " icon.png").replace(/ /g, "_"));
-		var img = el("img", { alt: "", loading: "lazy", src: src });
-		var fellBack = false;
+	function wikiFile(name) {
+		return WIKI_FILES + encodeURIComponent(name.replace(/ /g, "_"));
+	}
+
+	function iconWithFallbacks(sources) {
+		var img = el("img", { alt: "", loading: "lazy", src: sources[0] });
+		var next = 1;
 		img.addEventListener("error", function () {
-			if (fellBack) { img.remove(); return; }
-			fellBack = true;
-			img.src = "img/" + CATEGORY_ICONS.Other;
+			if (next < sources.length) img.src = sources[next++]; else img.remove();
 		});
 		return img;
+	}
+
+	function categoryIcon(category) {
+		var name = str(category) || "Other";
+		if (CATEGORY_ICONS[name]) return iconWithFallbacks([wikiFile(CATEGORY_ICONS[name])]);
+		var sources = [wikiFile(name + " icon (detail).png"), wikiFile(name + " icon.png")];
+		if (SKILL_ICONS.indexOf(name) >= 0) sources.push("img/skills/" + name.toLowerCase() + ".png");
+		sources.push(wikiFile(CATEGORY_ICONS.Other));
+		return iconWithFallbacks(sources);
 	}
 
 	function writeError(e) {
@@ -569,7 +571,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 		}
 		var statusName = (STATUSES.filter(function (s) { return s[0] === state.status; })[0] || STATUSES[0])[1];
 		app.appendChild(el("div", { id: "breadcrumb" }, [
-			el("span", { text: detectRepo() || "Callout" }), " / ",
+			el("span", { text: "Reports" }), " / ",
 			el("span", { class: "here", text: statusName === "All" ? "All reports" : statusName + " reports" })
 		]));
 		app.appendChild(el("div", { class: "actions panel" }, [
@@ -769,7 +771,7 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 
 	function detailCrumb(title) {
 		return el("div", { id: "breadcrumb" }, [
-			el("a", { href: "#", text: detectRepo() || "Callout" }), " / ",
+			el("a", { href: "#", text: "Reports" }), " / ",
 			el("span", { class: "here", text: title })
 		]);
 	}
@@ -913,13 +915,14 @@ pre.raw { margin: 4px 0 0; max-height: 400px; overflow: auto; padding: 10px; fon
 	}
 
 	function start() {
-		var repo = detectRepo();
-		document.getElementById("repoLabel").textContent = repo ? repo : "no repository yet (set it in Settings)";
 		state.loaded = false;
 		renderList();
 		loadIndex().then(route);
 	}
 
+	var brand = document.getElementById("brandIcon");
+	brand.addEventListener("error", function () { brand.remove(); });
+	brand.src = wikiFile("Clue scroll (easy) detail.png");
 	document.getElementById("settingsBtn").addEventListener("click", openSettings);
 	document.getElementById("refreshBtn").addEventListener("click", function () { state.reports = {}; start(); });
 	window.addEventListener("hashchange", route);

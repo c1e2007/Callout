@@ -7,15 +7,6 @@ fonts/runescape_bold.ttf
 fonts/runescape_small.ttf
 img/favicon.ico
 img/header.gif
-img/icons/bug.gif
-img/icons/compliments.gif
-img/icons/fighting.gif
-img/icons/forum_games.gif
-img/icons/general.gif
-img/icons/item_discussion.gif
-img/icons/monsters.gif
-img/icons/quest.gif
-img/icons/tech_support.gif
 img/ok.png
 img/skills/agility.png
 img/skills/attack.png

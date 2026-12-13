@@ -30,7 +30,7 @@ processResources {
 }
 
 group = 'com.callout'
-version = '1.4.1'
+version = '1.4.2'
 
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
