@@ -65,7 +65,7 @@ import org.slf4j.LoggerFactory;
 )
 public class CalloutPlugin extends Plugin implements EditorController.Listener
 {
-	static final String VERSION = "1.1.0";
+	static final String VERSION = "1.2.0";
 	private static final Logger log = LoggerFactory.getLogger(CalloutPlugin.class);
 	private static final Set<ChatMessageType> PRIVATE_CHAT = EnumSet.of(
 		ChatMessageType.PRIVATECHAT, ChatMessageType.PRIVATECHATOUT, ChatMessageType.MODPRIVATECHAT,
@@ -293,7 +293,7 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_SETUP_KEY, false);
 		String repo = config.githubRepo().trim();
 		String token = config.githubToken().trim();
-		boolean useToken = !repo.isEmpty() && !token.isEmpty();
+		boolean useToken = GitHubSetup.CLIENT_ID.isEmpty() && !repo.isEmpty() && !token.isEmpty();
 		if (!useToken && GitHubSetup.CLIENT_ID.isEmpty())
 		{
 			LinkBrowser.browse(GitHubSetup.TOKEN_URL);

@@ -83,9 +83,8 @@ public interface CalloutConfig extends Config
 	@ConfigItem(
 		keyName = GITHUB_SETUP_KEY,
 		name = "Set up GitHub for me",
-		description = "Tick to set up your dashboard. With Repository and Token empty, it opens GitHub's token page with "
-			+ "everything picked and tells you the steps. With both filled in, it adds the dashboard page to your "
-			+ "repository and turns on GitHub Pages",
+		description = "Tick to sign in to GitHub in your browser. The plugin then makes your dashboard repository and "
+			+ "web page and fills in the fields below. The game chat walks you through it",
 		position = 0,
 		section = githubSection
 	)
@@ -122,8 +121,8 @@ public interface CalloutConfig extends Config
 	@ConfigItem(
 		keyName = GITHUB_TOKEN_KEY,
 		name = "Token",
-		description = "A fine-grained token for just your dashboard repository, with Contents and Pages read and write. "
-			+ "Set up GitHub for me opens the page that makes one. Anyone with it can change that repository, so keep it private",
+		description = "Filled in by Set up GitHub for me. A fine-grained token you made for the repository, with Contents "
+			+ "read and write, works too. Anyone with it can change that repository, so keep it private",
 		position = 3,
 		section = githubSection,
 		secret = true

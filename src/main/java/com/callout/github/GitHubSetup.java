@@ -16,7 +16,7 @@ public final class GitHubSetup
 	 * The public client id of Callout's GitHub OAuth app (Device Flow on). Empty turns the
 	 * browser sign-in off and leaves the manual token fields.
 	 */
-	public static final String CLIENT_ID = "";
+	public static final String CLIENT_ID = "Ov23lixYGuuuJOYUArvn";
 	static final String SCOPE = "public_repo";
 	/**
 	 * GitHub's new fine-grained token page with Callout's name and permissions already picked. Only

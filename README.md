@@ -27,21 +27,18 @@ The dashboard is a web page that lists your reports with filters for status, pri
 search bar, both screenshots, the notes, a game data inspector, and **Mark Fixed**, **Reopen** and
 **Add Note** buttons.
 
-Setting it up takes three steps and a couple of minutes:
+**One click.** In the plugin settings, open **GitHub dashboard** and tick **Set up GitHub for me**. A
+GitHub page opens in your browser and the game chat shows a short code (it's also copied for you). Sign
+in, paste the code and press **Authorize**. The plugin then makes a public `Callout-Reports` repository
+on your account, adds the dashboard page, turns on GitHub Pages, fills in the settings and posts your
+dashboard's link in the chat. The page takes a minute or two to come online the first time. To use
+another name or a repository you already have, type it in **Repository** before you tick the box.
 
-1. On GitHub, make a new **public** repository for your reports, for example `Callout-Reports`. It can
-   be empty.
-2. In the plugin settings, open **GitHub dashboard** and tick **Set up GitHub for me**. GitHub's
-   [new token page](https://github.com/settings/personal-access-tokens/new?name=Callout&description=Uploads+Callout+reports&expires_in=none&contents=write&pages=write)
-   opens with the name, no expiry, **Contents** and **Pages** already picked. Under **Repository
-   access**, choose **Only select repositories** and pick the repository from step 1, then press
-   **Generate token** and copy it.
-3. Fill in **Repository** (`owner/repo`, or paste the repository's link) and **Token**, then tick
-   **Set up GitHub for me** again.
-
-The plugin then adds the dashboard page to your repository, turns on GitHub Pages and posts your
-dashboard's link in the chat. Files already in the repository are kept. The page takes a minute or two
-to come online the first time.
+**By hand.** Make a public repository, then a
+[fine-grained token](https://github.com/settings/personal-access-tokens/new?name=Callout&description=Uploads+Callout+reports&expires_in=none&contents=write&pages=write)
+for just that repository (the link picks everything but the repository). Fill in **Repository** and
+**Token**. The first report adds `bugs/`; copy the files in [`dashboard-template/`](dashboard-template)
+into the repository and turn on **Settings > Pages** for the `main` branch to get the web page.
 
 Each report is uploaded in the background, so the game doesn't pause:
 
@@ -61,9 +58,10 @@ Good to know:
 
 - Free GitHub Pages only works for public repositories, so anyone can see the screenshots, notes and
   player name on your dashboard.
-- The token only works on the one repository you picked, and it is kept in the plugin's settings.
-- If you run your own build, setting `GitHubSetup.CLIENT_ID` to a GitHub OAuth app's client id (with
-  Device Flow on) adds a browser sign-in that also makes the repository. Release builds leave it off.
+- The sign-in lets the plugin create and change your public repositories, and it is kept in the
+  plugin's settings. A fine-grained token made by hand can be limited to the one repository.
+- If you fork Callout, register your own GitHub OAuth app (Device Flow on) and put its client id in
+  `GitHubSetup.CLIENT_ID`. Leaving it empty switches the plugin to the token setup.
 - To mark reports fixed or add notes on the web page, press **Settings** on the page and paste a
   fine-grained token. It stays in that browser only.
 - [`CLAUDE.md`](CLAUDE.md) (also copied into every dashboard) explains the report files so Claude Code
@@ -145,6 +143,6 @@ docs/                    a copy of the dashboard page for this repository's own 
 ./gradlew test jar
 ```
 
-The jar is written to `build/libs/`. Pushing a tag like `v1.1.0` builds it and publishes a release with
+The jar is written to `build/libs/`. Pushing a tag like `v1.2.0` builds it and publishes a release with
 the jar attached. You can also run the **Build and release** workflow from the Actions tab and type the
 tag there.
