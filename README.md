@@ -11,9 +11,11 @@ exact. It works on any server, official or private.
 ## Install
 
 1. Download `callout-<version>.jar` from the [latest release](../../releases/latest).
-2. Put it in your RuneLite sideloaded plugins folder:
-   - Windows: `%USERPROFILE%\.runelite\sideloaded-plugins\`
-   - macOS / Linux: `~/.runelite/sideloaded-plugins/`
+2. Put it in the `sideloaded-plugins` folder inside your client's folder. For RuneLite that's
+   `.runelite` in your home folder (`%USERPROFILE%\.runelite\sideloaded-plugins\` on Windows,
+   `~/.runelite/sideloaded-plugins/` on macOS and Linux). A private server's client often keeps its own
+   folder instead, such as `.rlcustom` or one named after the server, so use that one's
+   `sideloaded-plugins` folder.
 3. Start RuneLite with `--developer-mode` (sideloaded plugins only load in developer mode).
 4. Turn on **Callout** in the plugin list.
 
@@ -90,7 +92,8 @@ commas.
 
 ## What a report holds
 
-Reports saved on your computer have this layout:
+Reports saved on your computer go in a `callout-reports` folder inside your client's folder (the same
+folder that holds `sideloaded-plugins`). The full path shows in the game chat each time. The layout is:
 
 ```
 callout-reports/

@@ -134,7 +134,8 @@ public interface CalloutConfig extends Config
 	@ConfigItem(
 		keyName = "alwaysSaveLocal",
 		name = "Always keep a local copy",
-		description = "Also saves every report to .runelite/callout-reports. Reports that can't be uploaded are always saved there",
+		description = "Also saves every report to the callout-reports folder inside your client's folder (.runelite, or your "
+			+ "server client's own folder). Reports that can't be uploaded are always saved there",
 		position = 4,
 		section = githubSection
 	)
