@@ -1,0 +1,45 @@
+plugins {
+	id 'java'
+}
+
+repositories {
+	mavenLocal()
+	maven {
+		url = 'https://repo.runelite.net'
+		content {
+			includeGroupByRegex("net\\.runelite.*")
+		}
+	}
+	mavenCentral()
+}
+
+def runeLiteVersion = 'latest.release'
+
+dependencies {
+	compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
+
+	testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
+	testImplementation 'junit:junit:4.13.2'
+	testImplementation 'com.squareup.okhttp3:mockwebserver:3.14.9'
+}
+
+processResources {
+	from('dashboard-template') {
+		into 'com/callout/dashboard'
+	}
+}
+
+group = 'com.callout'
+version = '1.0.0'
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+jar {
+	archiveBaseName = 'callout'
+	manifest {
+		attributes 'Implementation-Title': 'Callout', 'Implementation-Version': project.version
+	}
+}
