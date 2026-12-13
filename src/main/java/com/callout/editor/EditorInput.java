@@ -103,19 +103,20 @@ public final class EditorInput
 		}
 	};
 
-	private final MouseWheelListener wheel = e ->
-	{
-		if (controller.isActive())
-		{
-			controller.mouseWheel(e.getWheelRotation());
-			e.consume();
-		}
-		return e;
-	};
+	private final MouseWheelListener wheel;
 
 	public EditorInput(EditorController controller)
 	{
 		this.controller = controller;
+		this.wheel = e ->
+		{
+			if (controller.isActive())
+			{
+				controller.mouseWheel(e.getWheelRotation());
+				e.consume();
+			}
+			return e;
+		};
 	}
 
 	public void register(KeyManager keyManager, MouseManager mouseManager)
