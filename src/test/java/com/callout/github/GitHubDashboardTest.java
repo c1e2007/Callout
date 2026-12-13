@@ -295,6 +295,21 @@ public class GitHubDashboardTest
 	}
 
 	@Test
+	public void setupUpdatesAnOldDashboardPageAndKeepsTheReports() throws Exception
+	{
+		fake.repoExists = true;
+		fake.files.put("index.html", "old page".getBytes(StandardCharsets.UTF_8));
+		fake.files.put("README.md", "mine".getBytes(StandardCharsets.UTF_8));
+		fake.files.put("bugs/index.json", "{\"bugs\":[{\"id\":\"keep\"}]}".getBytes(StandardCharsets.UTF_8));
+
+		new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+
+		assertArrayEquals(GitHubSetup.template("index.html"), fake.files.get("index.html"));
+		assertEquals("mine", new String(fake.files.get("README.md"), StandardCharsets.UTF_8));
+		assertEquals("{\"bugs\":[{\"id\":\"keep\"}]}", new String(fake.files.get("bugs/index.json"), StandardCharsets.UTF_8));
+	}
+
+	@Test
 	public void setupSeedsTheGameFonts() throws Exception
 	{
 		fake.repoExists = true;

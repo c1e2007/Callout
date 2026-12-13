@@ -149,6 +149,6 @@ docs/                    a copy of the dashboard page for this repository's own 
 ./gradlew test jar
 ```
 
-The jar is written to `build/libs/`. Pushing a tag like `v1.3.0` builds it and publishes a release with
+The jar is written to `build/libs/`. Pushing a tag like `v1.3.1` builds it and publishes a release with
 the jar attached. You can also run the **Build and release** workflow from the Actions tab and type the
 tag there.

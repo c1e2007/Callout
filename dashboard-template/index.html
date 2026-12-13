@@ -288,16 +288,20 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 
 	function token() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
 
-	function detectRepo() {
-		var saved = "";
-		try { saved = localStorage.getItem(REPO_KEY) || ""; } catch (e) { saved = ""; }
-		if (SAFE_REPO.test(saved)) return saved;
-		var host = location.hostname.toLowerCase();
-		var m = host.match(/^([a-z0-9-]+)\.github\.io$/);
+	function pageRepo() {
+		var m = location.hostname.toLowerCase().match(/^([a-z0-9-]+)\.github\.io$/);
 		if (!m) return "";
 		var first = location.pathname.split("/").filter(Boolean)[0];
 		var repo = m[1] + "/" + (first && !/\.html?$/i.test(first) ? first : m[1] + ".github.io");
 		return SAFE_REPO.test(repo) ? repo : "";
+	}
+
+	function detectRepo() {
+		var fromPage = pageRepo();
+		if (fromPage) return fromPage;
+		var saved = "";
+		try { saved = localStorage.getItem(REPO_KEY) || ""; } catch (e) { saved = ""; }
+		return SAFE_REPO.test(saved) ? saved : "";
 	}
 
 	function normStatus(s) {
@@ -813,6 +817,7 @@ textarea, input:not(.search), pre, code, table { font-family: system-ui, -apple-
 	function openSettings() {
 		var tokenInput = el("input", { class: "inset", type: "password", autocomplete: "off", placeholder: "github_pat_...", value: token() });
 		var repoInput = el("input", { class: "inset", type: "text", placeholder: "username/Bug-Dashboard", value: detectRepo() });
+		if (pageRepo()) repoInput.disabled = true;
 		var bg;
 		function close() { bg.remove(); }
 		var save = el("button", { class: "btn primary", type: "button", text: "Save" });

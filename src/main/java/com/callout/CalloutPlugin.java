@@ -65,7 +65,7 @@ import org.slf4j.LoggerFactory;
 )
 public class CalloutPlugin extends Plugin implements EditorController.Listener
 {
-	static final String VERSION = "1.3.0";
+	static final String VERSION = "1.3.1";
 	private static final Logger log = LoggerFactory.getLogger(CalloutPlugin.class);
 	private static final Set<ChatMessageType> PRIVATE_CHAT = EnumSet.of(
 		ChatMessageType.PRIVATECHAT, ChatMessageType.PRIVATECHATOUT, ChatMessageType.MODPRIVATECHAT,

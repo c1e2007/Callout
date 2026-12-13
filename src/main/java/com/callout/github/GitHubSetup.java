@@ -254,12 +254,15 @@ public final class GitHubSetup
 		{
 			String path = file[1];
 			GitHubApi.FileInfo current = api.getFile(token, repo, path);
-			boolean keep = current != null && !(fresh && "README.md".equals(path));
+			byte[] wanted = template(file[0]);
+			boolean players = "README.md".equals(path) || "bugs/index.json".equals(path);
+			boolean keep = current != null && (players ? !(fresh && "README.md".equals(path)) : Arrays.equals(current.content, wanted));
 			if (keep)
 			{
 				continue;
 			}
-			api.putFile(token, repo, path, template(file[0]), "Set up the bug dashboard", current == null ? null : current.sha);
+			api.putFile(token, repo, path, wanted, current == null ? "Set up the bug dashboard" : "Update the bug dashboard",
+				current == null ? null : current.sha);
 		}
 	}
 
