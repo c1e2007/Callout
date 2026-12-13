@@ -6,8 +6,9 @@ import java.io.InputStream;
 import java.util.Locale;
 
 /**
- * Walks a player through making their own bug dashboard: they sign in to GitHub in their browser
- * with a short code, then the dashboard repository, its page and GitHub Pages are set up for them.
+ * Sets up a player's own bug dashboard: the dashboard page goes into their repository and GitHub Pages
+ * is turned on. The repository and token come either from a token the player made with
+ * {@link #TOKEN_URL}, or from signing in through their browser when {@link #CLIENT_ID} is set.
  */
 public final class GitHubSetup
 {
@@ -17,6 +18,12 @@ public final class GitHubSetup
 	 */
 	public static final String CLIENT_ID = "";
 	static final String SCOPE = "public_repo";
+	/**
+	 * GitHub's new fine-grained token page with Callout's name and permissions already picked. Only
+	 * the repository is left for the player to choose.
+	 */
+	public static final String TOKEN_URL = "https://github.com/settings/personal-access-tokens/new"
+		+ "?name=Callout&description=Uploads+Callout+reports&expires_in=none&contents=write&pages=write";
 	static final String DEFAULT_REPO_NAME = "Callout-Reports";
 	private static final String TEMPLATE = "/com/callout/dashboard/";
 	private static final String[][] SEED = {
@@ -44,13 +51,15 @@ public final class GitHubSetup
 		public final String token;
 		public final String pagesUrl;
 		public final boolean pagesOn;
+		public final boolean privateRepo;
 
-		Result(String repo, String token, String pagesUrl, boolean pagesOn)
+		Result(String repo, String token, String pagesUrl, boolean pagesOn, boolean privateRepo)
 		{
 			this.repo = repo;
 			this.token = token;
 			this.pagesUrl = pagesUrl;
 			this.pagesOn = pagesOn;
+			this.privateRepo = privateRepo;
 		}
 	}
 
@@ -90,8 +99,60 @@ public final class GitHubSetup
 			branch = existing.get("default_branch").getAsString();
 		}
 
+		return finish(token, repo, branch, fresh, isPrivate(fresh ? null : existing), ui);
+	}
+
+	/**
+	 * Sets up the dashboard in a repository the player already made, with a token they made for it.
+	 * Files already there, the README included, are kept.
+	 */
+	public Result runWithToken(String repoField, String token, Ui ui) throws IOException
+	{
+		String repo = GitHubApi.normalizeRepo(repoField);
+		if (!GitHubApi.validRepo(repo))
+		{
+			throw new IOException("The Repository box should hold owner/repo, for example someone/Callout-Reports.");
+		}
+		JsonObject existing;
+		try
+		{
+			existing = api.repo(token, repo);
+		}
+		catch (GitHubApi.Failure f)
+		{
+			throw new IOException(f.status == 401
+				? "GitHub didn't accept the token. Copy it again, or make a new one."
+				: f.getMessage());
+		}
+		if (existing == null)
+		{
+			throw new IOException("GitHub can't find " + repo + " with that token. Check the name, and that the "
+				+ "token's Repository access includes that repository.");
+		}
+		repo = existing.has("full_name") ? existing.get("full_name").getAsString() : repo;
+		String branch = existing.has("default_branch") && !existing.get("default_branch").isJsonNull()
+			? existing.get("default_branch").getAsString() : "main";
+		ui.progress("Using your " + repo + " repository...");
+		return finish(token, repo, branch, false, isPrivate(existing), ui);
+	}
+
+	private Result finish(String token, String repo, String branch, boolean fresh, boolean privateRepo, Ui ui)
+		throws IOException
+	{
 		ui.progress("Adding the dashboard page...");
-		seed(token, repo, fresh);
+		try
+		{
+			seed(token, repo, fresh);
+		}
+		catch (GitHubApi.Failure f)
+		{
+			if (f.status == 403 || f.status == 404)
+			{
+				throw new IOException("The token can't add files to " + repo + ". Make it with Contents: Read and write "
+					+ "for that repository.");
+			}
+			throw f;
+		}
 
 		boolean pagesOn;
 		try
@@ -108,7 +169,12 @@ public final class GitHubSetup
 		{
 			pagesUrl = defaultPagesUrl(repo);
 		}
-		return new Result(repo, token, pagesUrl, pagesOn);
+		return new Result(repo, token, pagesUrl, pagesOn, privateRepo);
+	}
+
+	private static boolean isPrivate(JsonObject repo)
+	{
+		return repo != null && repo.has("private") && !repo.get("private").isJsonNull() && repo.get("private").getAsBoolean();
 	}
 
 	private String signIn(Ui ui) throws IOException, InterruptedException

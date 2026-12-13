@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.util.Base64;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import okhttp3.FormBody;
 import okhttp3.HttpUrl;
@@ -62,6 +63,28 @@ public final class GitHubApi
 			this.sha = sha;
 			this.content = content;
 		}
+	}
+
+	/**
+	 * Accepts owner/repo as well as a pasted repository link, with or without https, www or .git.
+	 */
+	public static String normalizeRepo(String field)
+	{
+		if (field == null)
+		{
+			return "";
+		}
+		String repo = field.trim();
+		repo = repo.replaceFirst("(?i)^https?://", "").replaceFirst("(?i)^(www\\.)?github\\.com/", "");
+		while (repo.endsWith("/"))
+		{
+			repo = repo.substring(0, repo.length() - 1);
+		}
+		if (repo.toLowerCase(Locale.ROOT).endsWith(".git"))
+		{
+			repo = repo.substring(0, repo.length() - 4);
+		}
+		return repo;
 	}
 
 	public static boolean validRepo(String repo)

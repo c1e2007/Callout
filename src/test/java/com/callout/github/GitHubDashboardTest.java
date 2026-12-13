@@ -149,6 +149,10 @@ public class GitHubDashboardTest
 		assertFalse(GitHubApi.validRepo("someone"));
 		assertFalse(GitHubApi.validRepo("someone/bug/x"));
 		assertFalse(GitHubApi.validRepo("https://github.com/someone/x"));
+		assertEquals("someone/x", GitHubApi.normalizeRepo(" https://github.com/someone/x.git/ "));
+		assertEquals("someone/x", GitHubApi.normalizeRepo("www.github.com/someone/x"));
+		assertEquals("someone/x", GitHubApi.normalizeRepo("someone/x"));
+		assertEquals("", GitHubApi.normalizeRepo(null));
 		assertEquals("My-Bugs", GitHubSetup.repoName("someone/My-Bugs"));
 		assertEquals(GitHubSetup.DEFAULT_REPO_NAME, GitHubSetup.repoName(""));
 		assertEquals(GitHubSetup.DEFAULT_REPO_NAME, GitHubSetup.repoName("bad name"));
@@ -224,6 +228,106 @@ public class GitHubDashboardTest
 		assertNull(fake.files.get("index.html"));
 	}
 
+	@Test
+	public void tokenSetupFillsAnEmptyRepositoryAndTurnsOnPages() throws Exception
+	{
+		fake.repoExists = true;
+
+		GitHubSetup.Result result = new GitHubSetup(api, "", ms -> { })
+			.runWithToken("https://github.com/someone/Callout-Reports.git", "github_pat_x", ui(new ArrayList<>()));
+
+		assertEquals(REPO, result.repo);
+		assertEquals("github_pat_x", result.token);
+		assertTrue(result.pagesOn);
+		assertFalse(result.privateRepo);
+		assertFalse(fake.repoCreated);
+		assertEquals("main", fake.pagesBranch);
+		assertEquals("Bearer github_pat_x", fake.lastAuth);
+		assertArrayEquals(GitHubSetup.template("index.html"), fake.files.get("index.html"));
+		assertArrayEquals(GitHubSetup.template("bugs/index.json"), fake.files.get("bugs/index.json"));
+		assertArrayEquals(GitHubSetup.template("README.md"), fake.files.get("README.md"));
+		assertArrayEquals(GitHubSetup.template("CLAUDE.md"), fake.files.get("CLAUDE.md"));
+	}
+
+	@Test
+	public void tokenSetupKeepsWhatIsAlreadyThere() throws Exception
+	{
+		fake.repoExists = true;
+		fake.files.put("README.md", "mine".getBytes(StandardCharsets.UTF_8));
+		fake.files.put("bugs/index.json", "{\"bugs\":[{\"id\":\"keep\"}]}".getBytes(StandardCharsets.UTF_8));
+
+		new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+
+		assertEquals("mine", new String(fake.files.get("README.md"), StandardCharsets.UTF_8));
+		assertEquals("{\"bugs\":[{\"id\":\"keep\"}]}", new String(fake.files.get("bugs/index.json"), StandardCharsets.UTF_8));
+		assertArrayEquals(GitHubSetup.template("index.html"), fake.files.get("index.html"));
+	}
+
+	@Test
+	public void tokenSetupNamesAPrivateRepositoryWhenPagesIsRefused() throws Exception
+	{
+		fake.repoExists = true;
+		fake.repoPrivate = true;
+		fake.pagesForbidden = true;
+
+		GitHubSetup.Result result = new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+
+		assertFalse(result.pagesOn);
+		assertTrue(result.privateRepo);
+		assertArrayEquals(GitHubSetup.template("index.html"), fake.files.get("index.html"));
+	}
+
+	@Test
+	public void tokenSetupExplainsAMissingRepositoryOrABadToken()
+	{
+		try
+		{
+			new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+			fail();
+		}
+		catch (IOException e)
+		{
+			assertTrue(e.getMessage().contains("can't find someone/Callout-Reports"));
+		}
+		fake.badToken = true;
+		try
+		{
+			new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+			fail();
+		}
+		catch (IOException e)
+		{
+			assertTrue(e.getMessage().contains("didn't accept the token"));
+		}
+		try
+		{
+			new GitHubSetup(api, "", ms -> { }).runWithToken("not a repo", "t", ui(new ArrayList<>()));
+			fail();
+		}
+		catch (IOException e)
+		{
+			assertTrue(e.getMessage().contains("owner/repo"));
+		}
+		assertNull(fake.files.get("index.html"));
+	}
+
+	@Test
+	public void tokenSetupSaysWhenTheTokenCantWriteFiles()
+	{
+		fake.repoExists = true;
+		fake.failPuts = true;
+		fake.putStatus = 403;
+		try
+		{
+			new GitHubSetup(api, "", ms -> { }).runWithToken("someone/Callout-Reports", "t", ui(new ArrayList<>()));
+			fail();
+		}
+		catch (IOException e)
+		{
+			assertTrue(e.getMessage().contains("Contents: Read and write"));
+		}
+	}
+
 	private static GitHubSetup.Ui ui(List<String> shown)
 	{
 		return new GitHubSetup.Ui()
@@ -278,6 +382,9 @@ public class GitHubDashboardTest
 		boolean repoCreated;
 		boolean pagesForbidden;
 		boolean denyLogin;
+		boolean repoPrivate;
+		boolean badToken;
+		int putStatus = 401;
 		String pagesBranch;
 		String scope;
 		String lastAuth;
@@ -293,6 +400,10 @@ public class GitHubDashboardTest
 				return web(path, body);
 			}
 			lastAuth = request.getHeader("Authorization");
+			if (badToken)
+			{
+				return code(401, "Bad credentials");
+			}
 			String contents = "/api/repos/someone/Callout-Reports/contents/";
 			if (path.equals("/api/user"))
 			{
@@ -300,7 +411,7 @@ public class GitHubDashboardTest
 			}
 			if (path.equals("/api/repos/someone/Callout-Reports") && method.equals("GET"))
 			{
-				return repoExists || repoCreated ? ok("{\"full_name\":\"" + REPO + "\",\"default_branch\":\"main\"}") : code(404, "Not Found");
+				return repoExists || repoCreated ? ok("{\"full_name\":\"" + REPO + "\",\"default_branch\":\"main\",\"private\":" + repoPrivate + "}") : code(404, "Not Found");
 			}
 			if (path.equals("/api/user/repos") && method.equals("POST"))
 			{
@@ -372,7 +483,7 @@ public class GitHubDashboardTest
 		{
 			if (failPuts)
 			{
-				return code(401, "Bad credentials");
+				return code(putStatus, putStatus == 401 ? "Bad credentials" : "Resource not accessible by personal access token");
 			}
 			JsonObject req = gson.fromJson(body, JsonObject.class);
 			String sha = req.has("sha") ? req.get("sha").getAsString() : null;

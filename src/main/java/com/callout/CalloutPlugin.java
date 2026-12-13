@@ -65,7 +65,7 @@ import org.slf4j.LoggerFactory;
 )
 public class CalloutPlugin extends Plugin implements EditorController.Listener
 {
-	static final String VERSION = "1.0.0";
+	static final String VERSION = "1.1.0";
 	private static final Logger log = LoggerFactory.getLogger(CalloutPlugin.class);
 	private static final Set<ChatMessageType> PRIVATE_CHAT = EnumSet.of(
 		ChatMessageType.PRIVATECHAT, ChatMessageType.PRIVATECHATOUT, ChatMessageType.MODPRIVATECHAT,
@@ -259,12 +259,13 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 
 	private boolean gitHubWanted()
 	{
-		return config.enableGitHub() && !config.githubRepo().trim().isEmpty() && !config.githubToken().trim().isEmpty();
+		return config.enableGitHub() && !GitHubApi.normalizeRepo(config.githubRepo()).isEmpty()
+			&& !config.githubToken().trim().isEmpty();
 	}
 
 	private boolean sendToGitHub(ReportRequest request, Map<String, byte[]> files)
 	{
-		String repo = config.githubRepo().trim();
+		String repo = GitHubApi.normalizeRepo(config.githubRepo());
 		if (!GitHubApi.validRepo(repo))
 		{
 			chat("The GitHub repository should look like owner/repo, so the report wasn't added to your dashboard.");
@@ -290,52 +291,64 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 	private void startGitHubSetup()
 	{
 		configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_SETUP_KEY, false);
-		if (GitHubSetup.CLIENT_ID.isEmpty())
+		String repo = config.githubRepo().trim();
+		String token = config.githubToken().trim();
+		boolean useToken = !repo.isEmpty() && !token.isEmpty();
+		if (!useToken && GitHubSetup.CLIENT_ID.isEmpty())
 		{
-			setupMessage("GitHub sign-in isn't switched on in this version of the plugin yet. You can still fill in "
-				+ "Repository and Token yourself: the README explains how.");
+			LinkBrowser.browse(GitHubSetup.TOKEN_URL);
+			setupMessage("Three steps set up your dashboard:\n"
+				+ "1. Make a new public repository on GitHub. It can be empty.\n"
+				+ "2. On the GitHub token page that just opened, everything is picked except the repository. Under "
+				+ "Repository access, choose Only select repositories and pick yours, then press Generate token and copy it.\n"
+				+ "3. Fill in Repository (owner/repo) and Token below, then tick Set up GitHub for me again.\n"
+				+ "If no page opened, go to " + GitHubSetup.TOKEN_URL);
 			return;
 		}
 		if (!settingUpGitHub.compareAndSet(false, true))
 		{
-			setupMessage("GitHub setup is already running. Finish signing in on the GitHub page in your browser.");
+			setupMessage("GitHub setup is already running.");
 			return;
 		}
-		Thread t = new Thread(this::runGitHubSetup, "callout-github-setup");
+		Thread t = new Thread(useToken ? () -> runGitHubSetup(repo, token) : () -> runGitHubSetup(null, null),
+			"callout-github-setup");
 		t.setDaemon(true);
 		gitHubSetupThread = t;
 		t.start();
 	}
 
-	private void runGitHubSetup()
+	private void runGitHubSetup(String repo, String token)
 	{
 		GitHubSetup setup = new GitHubSetup(github, GitHubSetup.CLIENT_ID, Thread::sleep);
+		GitHubSetup.Ui ui = new GitHubSetup.Ui()
+		{
+			@Override
+			public void showCode(String code, String verificationUrl)
+			{
+				try
+				{
+					Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(code), null);
+				}
+				catch (Exception e)
+				{
+					log.debug("Couldn't copy the GitHub code: {}", e.getMessage());
+				}
+				LinkBrowser.browse(verificationUrl);
+				setupMessage("Your GitHub code is " + code + " (copied for you). A GitHub page has opened in your "
+					+ "browser: sign in, paste the code and press Authorize. If no page opened, go to " + verificationUrl);
+			}
+
+			@Override
+			public void progress(String message)
+			{
+				chat(message);
+			}
+		};
 		try
 		{
-			GitHubSetup.Result result = setup.run(config.githubRepo(), new GitHubSetup.Ui()
-			{
-				@Override
-				public void showCode(String code, String verificationUrl)
-				{
-					try
-					{
-						Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(code), null);
-					}
-					catch (Exception e)
-					{
-						log.debug("Couldn't copy the GitHub code: {}", e.getMessage());
-					}
-					LinkBrowser.browse(verificationUrl);
-					setupMessage("Your GitHub code is " + code + " (copied for you). A GitHub page has opened in your "
-						+ "browser: sign in, paste the code and press Authorize. If no page opened, go to " + verificationUrl);
-				}
-
-				@Override
-				public void progress(String message)
-				{
-					chat(message);
-				}
-			});
+			GitHubSetup.Result result = token != null
+				? setup.runWithToken(repo, token, ui)
+				: setup.run(config.githubRepo(), ui);
 			configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_REPO_KEY, result.repo);
 			configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_TOKEN_KEY, result.token);
 			configManager.setConfiguration(CalloutConfig.GROUP, CalloutConfig.GITHUB_ENABLE_KEY, true);
@@ -350,6 +363,8 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 				LinkBrowser.browse(settings);
 				setupMessage("Your dashboard repository " + result.repo + " is ready and reports will go there. One step "
 					+ "is left: on the GitHub Pages settings page that just opened, set Branch to main and press Save. "
+					+ (result.privateRepo ? "The repository is private, and a free GitHub account only has Pages for "
+						+ "public ones, so make it public first in its settings. " : "")
 					+ "Your dashboard will then be at " + result.pagesUrl);
 			}
 		}
@@ -360,7 +375,7 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 		catch (Exception e)
 		{
 			log.warn("GitHub setup failed: {}", e.getMessage());
-			setupMessage("GitHub setup stopped: " + e.getMessage());
+			setupMessage("GitHub setup stopped. " + e.getMessage());
 		}
 		finally
 		{
@@ -371,7 +386,7 @@ public class CalloutPlugin extends Plugin implements EditorController.Listener
 
 	private void setupMessage(String message)
 	{
-		chat(message);
+		chat(message.replace('\n', ' '));
 		SwingUtilities.invokeLater(() ->
 		{
 			JOptionPane pane = new JOptionPane(message, JOptionPane.INFORMATION_MESSAGE);
